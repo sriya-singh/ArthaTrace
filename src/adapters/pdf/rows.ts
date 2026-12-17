@@ -279,14 +279,27 @@ export function joinPageBreak(previous: Row[], next: Row[], alignment: Alignment
   while (next[end]?.fragment && next[end].line === next[end-1].line+1) end++
   const following = next[end]
   const closeToNext = following && anchor(following) && adjacent(next[end-1],following)
-  const forward = rule === 'next' || (rule === 'auto' && (alignment === 'last' || (alignment === 'middle' && !nearBreak)))
-  if (forward && (closeToNext || (rule === 'next' && anchor(following)))) {
-    const parts = next.splice(0,end)
+  // Same-page spacing is stronger evidence than proximity to the page edge.
+  // A break can contain both a trailing name and the start of a new one.
+  const forward = rule === 'next' || (rule === 'auto' && alignment !== 'first' && closeToNext)
+  if (forward && anchor(following)) {
+    let start = 0
+    if (rule === 'auto') {
+      start = end-1
+      while (start > 0 && adjacent(next[start-1],next[start])) start--
+    }
+    const parts = next.splice(start,end-start)
     following.description = [...parts.map(r => r.description),following.description].filter(Boolean).join(separator)
     following.tokens = [...parts.flatMap(r => r.tokens),...following.tokens]
     following.issue = undefined
+    if (!start || !nearBreak || !anchor(last) || alignment === 'last') return
+    const tail = next.splice(0,start)
+    last.description = [last.description,...tail.map(r => r.description)].filter(Boolean).join(separator)
+    last.tokens.push(...tail.flatMap(r => r.tokens))
+    last.issue = undefined
     return
   }
+  if (rule === 'auto' && alignment === 'last') return
   if (forward || !anchor(last)) return
   if (rule === 'auto') {
     // A long bottom margin is common on statements with preprinted footers.

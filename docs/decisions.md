@@ -62,3 +62,5 @@ User requested removal of statement corrections. Remove the form and keep a coll
 ## 2026-12-18 · Multi-line page-break follow-up and filters
 
 The original cross-page join stopped at large line gaps. Gather consecutive eligible description rows before applying placement. Automatic mode also accepts a leading multi-line run separated from a later payment despite a wide prior bottom margin. Store only the page-break preference with the layout, defaulting old formats to automatic. Show every source page on a joined row. Filter after validation and before pagination. Compare absolute amounts in paise. Keep filter text out of storage and URLs.
+
+Automatic page-break detection now prioritizes the leading text immediately above a dated payment on that page. Use automatic spacing for date alignment as well. Explicit first-line or previous-payment overrides can attach the entire run backward.

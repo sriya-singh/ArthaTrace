@@ -88,3 +88,7 @@ User reported ambiguous multi-line Particulars and requested removal of statemen
 ## 2026-12-18 · F2/F3 page-break follow-up and preview filtering
 
 Reported incomplete wrapped text after page breaks and requested filters. Codex inspected the adjacency threshold, added a saved placement rule and updated the preview, PDF and storage adapters, tests and docs. Model and effort unavailable. Synthetic checks cover uneven spacing, wide margins, cross-page search and combined filters. First Chromium run failed on the direction selector. Added explicit accessible labels. Final lint, typecheck, 35 Vitest checks, production build and 15 Chromium tests passed. Main bundle size warning remains. No personal statement was inspected. Ambiguous or numeric-only fragments may remain excluded.
+
+## 2026-12-18 · F2/F3 new payment at page start
+
+Feedback — Leading text belonging to a new transaction was attached to the previous page. Codex updated joinPageBreak in rows.ts and tests/mapping.test.ts to prefer a close same-page payment in automatic mode and split separated runs. Explicit placement remains authoritative. Model and effort unavailable. Lint, typecheck, 36 Vitest tests, build and 15 Chromium tests passed. Synthetic fixtures only. Equal spacing may still be ambiguous.

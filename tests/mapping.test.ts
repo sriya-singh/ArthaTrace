@@ -131,3 +131,15 @@ test('collect all leading fragments across uneven line spacing and wide margins'
   expect(preview(pages,{...layout,pageBreak:'separate'},10).review).toHaveLength(3)
   expect(preview(pages,{...layout,pageBreak:'next'},10).rows[1].description).toBe('South Branch Centre Train')
 })
+
+test('auto keeps a new payment name with its own page even near both paper edges', () => {
+  const prior = page[1].map(t => ({...t,y:.92}))
+  const payment = page[2].map(t => ({...t,y:.19,page:2}))
+  const part = (text:string,y:number) => [{...payment[1],text,y}]
+  const leading = [part('New',.13),part('City',.16),payment]
+  const result = preview([[head,prior],leading],layout,10)
+  expect(result.rows.map(r => r.description)).toEqual(['Test','New City Train'])
+  expect(result.rows[0].tokens.every(t => t.page === 1)).toBe(true)
+  const mixed = preview([[head,prior],[part('Limited',.03),...leading]],layout,10)
+  expect(mixed.rows.map(r => r.description)).toEqual(['Test Limited','New City Train'])
+})
