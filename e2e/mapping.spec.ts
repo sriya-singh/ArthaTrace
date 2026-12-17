@@ -85,3 +85,32 @@ test('seven-column mapping saves independently of corrections and retains source
   await expect(review.getByRole('textbox',{name:'Debit',exact:true})).toHaveValue('bad')
   await expect(page.getByLabel('Saved format')).not.toHaveValue('')
 })
+
+test('wrapped Init. Br header followed by a page without a repeated header', async ({page}) => {
+  const doc = await PDFDocument.create()
+  const font = await doc.embedFont(StandardFonts.Courier)
+  for (const i of [0,1]) {
+    const sheet = doc.addPage([800,500])
+    const put = (text:string,x:number,y:number) => sheet.drawText(text,{font,size:10,x,y})
+    if (!i) {
+      const labels = ['Tran Date','Chq No','Particulars','Debit','Credit','Balance','Init.']
+      labels.forEach((label,j) => put(label,[20,125,220,430,510,600,715][j],440))
+      put('Br',715,426)
+    }
+    put(i ? '02-11-2026' : '01-11-2026',20,380)
+    put(i ? 'Second payment' : 'First payment',220,380)
+    put('10',430,380)
+    put(i ? '80' : '90',600,380)
+    put('A',715,380)
+  }
+  await page.goto('/#/private')
+  const input = page.getByLabel('Choose PDF')
+  await expect(input).toBeEnabled()
+  await input.setInputFiles({name:'branch.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())})
+  await expect(page.getByLabel('Header height')).toHaveValue('1')
+  await page.getByLabel('Date format').selectOption('dd-MM-yyyy')
+  await expect(page.getByRole('table')).toContainText('Second payment')
+  await expect(page.locator('tbody tr')).toHaveCount(2)
+  await page.getByLabel('Format name').fill('Wrapped branch')
+  await expect(page.getByText('Save this format')).toBeEnabled()
+})

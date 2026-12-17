@@ -54,3 +54,21 @@ test('only orphan descriptions can be explicitly merged into an adjacent payment
   expect(merged.rows[0].tokens).toHaveLength(6)
   expect(preview([page],off,10,{'1:3':{kind:'merge'}}).rows).toHaveLength(2)
 })
+
+test('wrapped branch label, single-line repeat and aligned headerless continuation keep all payments', () => {
+  const item = (text:string,x:number,y:number) => ({text,x,y,width:.05,height:.02,page:1,transform:[]})
+  const header = ['Tran Date','Chq No','Particulars','Debit','Credit','Balance','Init.'].map((text,i)=>item(text,.02+i*.14,.1))
+  const br = [item('Br',.86,.13)]
+  const payment = (day:number) => [item('2026-11-0'+day,.02,.2),item('Test',.30,.2),item('10',.44,.2),item(String(100-day*10),.72,.2)]
+  const first = [header,br,payment(1)]
+  const format = layoutFor(header,first)
+  expect(format.skip).toBe(1)
+  const repeated = [item('Tran',.02,.1),item('Date',.08,.1),...header.slice(1,6),item('Init. Br',.86,.1)]
+  const result = preview([first,[repeated,payment(2)],[payment(3)]],format,10)
+  expect(result.error).toBe('')
+  expect(result.rows.map(r=>r.page)).toEqual([1,2,3])
+  const changed = header.map(t=>({...t}))
+  changed[3].text = 'Credit'
+  changed[4].text = 'Debit'
+  expect(preview([first,[changed,br,payment(2)]],format,10).error).toMatch(/Page 2/)
+})

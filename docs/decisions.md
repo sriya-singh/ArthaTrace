@@ -35,3 +35,8 @@
 - Supersedes the F3 requirement that every transaction must validate to save a format. Retain structural, header, date selection and naming checks. Always revalidate rows on reuse. A saved layout says nothing about reconciliation.
 - Identify review items by page and one-based extracted text line. Replay statement-only corrections from the immutable source on every preview. Keep original text available and confirm metadata exclusions. Allow manual description merges only for suitable continuation lines on the same page.
 - Distinguish recoverable lines from missing text, missing page headers, unsafe header height and document limits. Never publish an apparently complete ledger from partial extraction. F4 must gate commitment on resolution and reconciliation.
+
+## 2026-12-18 · Wrapped branch headings and continuation pages
+
+- Determine the height of the Init. / Br heading per occurrence. A one-line repeat must not consume the first transaction. Accept split heading tokens when their ordered labels and positions match.
+- A missing repeated header is allowed only on a later page starting with a payment aligned to the original date, description and monetary fields, optionally after a page number. Other leading lines block this fallback to avoid overlooking changed headings or orphan text. A headerless page cannot independently identify swapped debit and credit columns. Inspect the preview and balance warnings.

@@ -61,9 +61,9 @@ export function reconstruct(tokens: Token[], page: number, remaining: number) {
 }
 
 export function readLines(lines: Token[][], page: number, remaining: number,
-  mapping?: { columns: Columns; isHeader: (line: Token[]) => boolean; wrap: boolean; skip: number; fixes?: Fixes; metadata?: string[] }) {
+  mapping?: { columns: Columns; isHeader: (line: Token[]) => boolean; wrap: boolean; carry: boolean; skip: (line: Token[], next?:Token[]) => number; fixes?: Fixes; metadata?: string[] }) {
   const rows: Row[] = []
-  let columns: Columns | undefined
+  let columns: Columns | undefined = mapping?.carry ? mapping.columns : undefined
   let skip = 0
   let previous: Row | undefined
   let finished = false
@@ -82,14 +82,14 @@ export function readLines(lines: Token[][], page: number, remaining: number,
     if (next) {
       if (transaction) fail("Choose a header, not a transaction.")
       columns = next
-      skip = mapping?.skip ?? 0
+      skip = mapping?.skip(line,lines[index+1]) ?? 0
       previous = undefined
       finished = false
       continue
     }
     if (!columns) {
       if (transaction) {
-        fail('Select the header above the first transaction.')
+        fail(page === 1 ? 'Select the header above the first transaction.' : 'Header or column positions differ from page 1. Check this page in the source view.')
       }
       continue
     }

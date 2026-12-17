@@ -40,19 +40,60 @@ export function suggest(page: Token[][]) {
   return candidates.reduce((best,line) => score(line) >= score(best) ? line : best)
 }
 
+function branchWrap(line: Token[], next?: Token[]) {
+  const last = line.at(-1)
+  return !!last && clean(last.text) === "init" && next?.length === 1 &&
+    clean(next[0].text) === "br" && Math.abs(next[0].x-last.x) < .05
+}
+
 export function layoutFor(line: Token[], page: Token[][]): Layout {
   const sample = page.flat().find(t => datePattern.test(t.text))?.text ?? ''
   return {
     headers: line.map(t => clean(t.text)), positions: line.map(t => t.x),
     cuts: line.slice(1).map((t,i) => Math.round((line[i].x + line[i].width + t.x)*500)/1000),
-    fields: line.map(t => guess(t.text)), wrap:true, skip:0, reverse:false, invert:false,
+    fields: line.map(t => guess(t.text)), wrap:true, skip:branchWrap(line,page[page.indexOf(line)+1]) ? 1 : 0, reverse:false, invert:false,
     date: /^\d{4}-/.test(sample) ? 'yyyy-MM-dd' : '',
   }
 }
 
 export function matches(layout: Layout, line: Token[]) {
-  return layout.headers.length === line.length && line.every((t,i) =>
-    clean(t.text) === layout.headers[i] && Math.abs(t.x-layout.positions[i] - (line[0].x-layout.positions[0])) < .02 && Math.abs(line[0].x-layout.positions[0]) < .06)
+
+  if (!line.length) return false
+  const shift = line[0].x-layout.positions[0]
+  if (Math.abs(shift) >= .06) return false
+  // A PDF may emit a heading as one text item on one page and several on another.
+  let cursor = 0
+  for (const [i,label] of layout.headers.entries()) {
+    const first = line[cursor++]
+    if (!first || Math.abs(first.x-layout.positions[i]-shift) >= .025) return false
+    let text = clean(first.text)
+    while (text !== label && label.startsWith(text+" ") && cursor < line.length) {
+      text += " "+clean(line[cursor++].text)
+    }
+    if (i === layout.headers.length-1 && /^(init|init br)$/.test(label)) {
+      if (text === "init" && cursor < line.length && clean(line[cursor].text) === "br") cursor++
+      if (/^(init|init br)$/.test(text)) continue
+    }
+    if (text !== label) return false
+  }
+  return cursor === line.length
+}
+
+function startsWithPayment(lines: Token[][], columns: {role:Field;right:number}[]) {
+  const first = lines.findIndex(line => line.some(t => datePattern.test(t.text)))
+  if (first < 0) return false
+  // Never carry bindings across a changed header or skip possible continuation text.
+  if (lines.slice(0,first).some(line => !/^page\s+\d+(?:\s+of\s+\d+)?$/i.test(line.map(t=>t.text).join(" ")))) return false
+  const fields = new Set(lines[first].map(t => {
+    const role = columns.find(c => t.x+t.width/2 < c.right)?.role
+    if (role === "date" && !datePattern.test(t.text)) return
+    if (role === "amount" || role === "debit" || role === "credit") {
+      try { parsePaise(t.text) } catch { return }
+    }
+    return role
+  }))
+  return fields.has("date") && fields.has("description") &&
+    (fields.has("amount") || fields.has("debit") || fields.has("credit"))
 }
 
 export function validate(layout: Layout) {
@@ -102,7 +143,13 @@ export function preview(pages: Pages, layout: Layout, limit: number, fixes: Fixe
       const shift = head ? head[0].x - layout.positions[0] : 0
       const columns = layout.fields.map((role,i) => ({role,right:(layout.cuts[i] ?? Infinity)+shift}))
       rows.push(...readLines(lines,index+1,limit-rows.length,{
-        columns, fixes, metadata, isHeader: line => matches(layout,line), wrap:layout.wrap, skip:layout.skip,
+        columns, fixes, metadata, isHeader: line => matches(layout,line), wrap:layout.wrap,
+        carry: index > 0 && !head && startsWithPayment(lines,columns),
+        skip: (line,next) => {
+          if (branchWrap(line,next)) return 1
+          if (layout.skip === 1 && /^(init|init br)$/.test(layout.headers.at(-1) ?? "")) return 0
+          return layout.skip
+        },
       }))
     }
   } catch (e) {
