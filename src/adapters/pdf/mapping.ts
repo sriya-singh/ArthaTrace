@@ -79,21 +79,12 @@ export function matches(layout: Layout, line: Token[]) {
   return cursor === line.length
 }
 
-function startsWithPayment(lines: Token[][], columns: {role:Field;right:number}[]) {
-  const first = lines.findIndex(line => line.some(t => datePattern.test(t.text)))
-  if (first < 0) return false
-  // Never carry bindings across a changed header or skip possible continuation text.
-  if (lines.slice(0,first).some(line => !/^page\s+\d+(?:\s+of\s+\d+)?$/i.test(line.map(t=>t.text).join(" ")))) return false
-  const fields = new Set(lines[first].map(t => {
-    const role = columns.find(c => t.x+t.width/2 < c.right)?.role
-    if (role === "date" && !datePattern.test(t.text)) return
-    if (role === "amount" || role === "debit" || role === "credit") {
-      try { parsePaise(t.text) } catch { return }
-    }
-    return role
-  }))
-  return fields.has("date") && fields.has("description") &&
-    (fields.has("amount") || fields.has("debit") || fields.has("credit"))
+// A continuation page can begin with an incomplete or wrapped record.
+function conflictingHeader(line: Token[], layout: Layout) {
+  if (line.some(t => datePattern.test(t.text))) return false
+  const known = new Set(line.map(t => clean(t.text)).filter(label =>
+    label && (layout.headers.includes(label) || guess(label) !== "ignore")))
+  return known.size >= 2 && !matches(layout,line)
 }
 
 export function validate(layout: Layout) {
@@ -140,11 +131,14 @@ export function preview(pages: Pages, layout: Layout, limit: number, fixes: Fixe
   try {
     for (const [index, lines] of pages.entries()) {
       const head = lines.find(line => matches(layout,line))
+      if (index > 0 && lines.some(line => conflictingHeader(line,layout))) {
+        throw new PreviewError("Page " + (index+1) + " — Different table headings detected. Check the layout.")
+      }
       const shift = head ? head[0].x - layout.positions[0] : 0
       const columns = layout.fields.map((role,i) => ({role,right:(layout.cuts[i] ?? Infinity)+shift}))
       rows.push(...readLines(lines,index+1,limit-rows.length,{
         columns, fixes, metadata, isHeader: line => matches(layout,line), wrap:layout.wrap,
-        carry: index > 0 && !head && startsWithPayment(lines,columns),
+        carry: index > 0 && !head,
         skip: (line,next) => {
           if (branchWrap(line,next)) return 1
           if (layout.skip === 1 && /^(init|init br)$/.test(layout.headers.at(-1) ?? "")) return 0

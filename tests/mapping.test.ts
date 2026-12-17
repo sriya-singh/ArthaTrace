@@ -72,3 +72,13 @@ test('wrapped branch label, single-line repeat and aligned headerless continuati
   changed[4].text = 'Debit'
   expect(preview([first,[changed,br,payment(2)]],format,10).error).toMatch(/Page 2/)
 })
+
+test('reuse page one boundaries across multiple headerless pages with leading text and damaged rows', () => {
+  const fragment = [{...page[1][1],text:'Continued narration'}]
+  const damaged = line(.15,'2026-10-02','Sample','???','-','290')
+  const later = line(.25,'2026-10-03','Ride','10','-','270')
+  const result = preview([[head,page[1]],[fragment,damaged,page[2]],[later]],layout,10)
+  expect(result.error).toBe('')
+  expect(result.rows.map(r => r.page)).toEqual([1,2,3])
+  expect(result.review.map(r => r.issue)).toEqual(['Ambiguous continuation','Invalid debit'])
+})

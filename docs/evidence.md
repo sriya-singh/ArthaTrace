@@ -66,3 +66,7 @@ A unit test caught a second diagnostic being dropped. Combined issues per line. 
 ## 2026-12-18 · F2/F3 feedback and regression testing
 
 Reported page 2 header rejection with a wrapped branch label. Used Codex to inspect header matching and exercise a fictional two-page PDF in Chromium. Model and effort unavailable. Updated PDF mapping and line reader, mapping tests, README and decisions. Verified a wrapped heading, fragmented single-line repeat, aligned continuation and rejection of swapped columns. Local lint, typecheck, 28 Vitest tests, build and 12 Chromium tests passed. Main bundle size warning persists. Actual statement not inspected. Unknown leading content on continuation pages remains unsupported.
+
+## 2026-12-18 · F2/F3 continuation feedback
+
+User reported later pages contain records without repeated headers. Codex traced the first-payment gate and replaced it with row-level review in the PDF mapping and row adapters. Tested using fictional three-page rows and a two-page Chromium fixture containing a page number, continuation fragment, missing amount and later valid transaction. Lint, types, 29 Vitest tests, build and 12 Chromium tests passed. Main chunk size warning remains. Actual statement not accessed. Headerless column order remains an assumption. Model and effort unavailable.

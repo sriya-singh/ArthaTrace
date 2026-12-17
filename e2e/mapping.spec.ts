@@ -97,6 +97,12 @@ test('wrapped Init. Br header followed by a page without a repeated header', asy
       labels.forEach((label,j) => put(label,[20,125,220,430,510,600,715][j],440))
       put('Br',715,426)
     }
+    if (i) {
+      put('Page 2 of 2',20,470)
+      put('Continuation fragment',220,440)
+      put('03-11-2026',20,420)
+      put('Incomplete amount',220,420)
+    }
     put(i ? '02-11-2026' : '01-11-2026',20,380)
     put(i ? 'Second payment' : 'First payment',220,380)
     put('10',430,380)
@@ -110,6 +116,8 @@ test('wrapped Init. Br header followed by a page without a repeated header', asy
   await expect(page.getByLabel('Header height')).toHaveValue('1')
   await page.getByLabel('Date format').selectOption('dd-MM-yyyy')
   await expect(page.getByRole('table')).toContainText('Second payment')
+  await expect(page.getByText(/2 preview rows · 2 require review/)).toBeVisible()
+  await expect(page.getByRole('heading',{name:/Ambiguous continuation/})).toBeVisible()
   await expect(page.locator('tbody tr')).toHaveCount(2)
   await page.getByLabel('Format name').fill('Wrapped branch')
   await expect(page.getByText('Save this format')).toBeEnabled()

@@ -78,6 +78,10 @@ export function readLines(lines: Token[][], page: number, remaining: number,
       continue
     }
     const text = line.map(t => t.text).join(' ')
+    if (mapping?.carry && !rows.length && /^page\s*(?:no\.?\s*)?\d+(?:\s*(?:of|\/)\s*\d+)?$/i.test(text)) {
+      mapping.metadata?.push(key)
+      continue
+    }
     const next = mapping ? (mapping.isHeader(line) ? mapping.columns : undefined) : header(line)
     if (next) {
       if (transaction) fail("Choose a header, not a transaction.")

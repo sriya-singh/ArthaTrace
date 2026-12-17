@@ -40,3 +40,7 @@
 
 - Determine the height of the Init. / Br heading per occurrence. A one-line repeat must not consume the first transaction. Accept split heading tokens when their ordered labels and positions match.
 - A missing repeated header is allowed only on a later page starting with a payment aligned to the original date, description and monetary fields, optionally after a page number. Other leading lines block this fallback to avoid overlooking changed headings or orphan text. A headerless page cannot independently identify swapped debit and credit columns. Inspect the preview and balance warnings.
+
+## 2026-12-18 · Headerless pages with incomplete first lines
+
+Supersedes the first-payment requirement above. Start later headerless pages with the selected mapping and zero header lines skipped. Keep ambiguous leading text in review, never append it automatically to the preceding page. Recognize page-number labels. Continue blocking conflicting table headings. The assumed column positions still need user verification.
