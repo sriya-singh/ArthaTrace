@@ -9,7 +9,7 @@ const timeout = 10 * 60 * 1000
 
 export function PrivateSession() {
   const [store] = useState(() => createSession('private'))
-  const { accounts, revision, mode, lock, add, reset, error } = useStore(store)
+  const { accounts, epoch, revision, mode, lock, add, reset, error } = useStore(store)
   const [alias, setAlias] = useState('')
 
   useLayoutEffect(() => {
@@ -64,7 +64,7 @@ export function PrivateSession() {
         <label htmlFor="alias">Account nickname</label>
         <input id="alias" placeholder="e.g. Everyday spending" required maxLength={40}
           value={alias} onChange={event => setAlias(event.target.value)} aria-describedby="hint"/>
-        <p id="hint">Use a fictional nickname only. No account numbers. Changing accounts clears any preview.</p>
+        <p id="hint">Use a fictional nickname only. No account numbers. No statements are saved after this session.</p>
         <button className="action" disabled={!alias.trim()}>Add account <Plus size={18}/></button>
       </form>
       {error && <p role="alert">{error}</p>}
@@ -73,12 +73,12 @@ export function PrivateSession() {
           <li key={account.id}>{account.alias} <strong>INR</strong></li>)}</ul> : <p>No accounts in this session.</p>}
       </div>
       {accounts.length > 0 && <button onClick={() => {
-        if (window.confirm('Clear temporary accounts, preview and session formats? Remembered formats will remain.')) {
+        if (window.confirm('Clear the session ledger, accounts, preview and temporary formats? Remembered formats will remain.')) {
           setAlias('')
           void reset()
         }
       }}><Trash2 size={17}/> Clear session</button>}
     </aside>
-    <Preview store={store} key={revision} revision={revision}/>
+    <Preview store={store} key={epoch} revision={revision}/>
   </>
 }

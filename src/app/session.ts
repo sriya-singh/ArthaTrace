@@ -8,6 +8,11 @@ type Session = {
   formats: Saved[]
   setFormats: (formats: Saved[]) => void
   accounts: Workspace['accounts']
+  rows: Workspace["rows"]
+  batches: Workspace["batches"]
+  commit: (revision:number,batch:Workspace["batches"][number],rows:Workspace["rows"]) => Promise<boolean>
+  undo: (id:string) => Promise<boolean>
+  epoch: number
   revision: number
   error?: string
   add: (alias: string) => Promise<boolean>
@@ -16,14 +21,15 @@ type Session = {
 }
 
 export function createSession(mode: 'demo' | 'private') {
-  const repo = memoryRepository()
+  const accounts: Workspace['accounts'] = mode === 'demo' ? [{id:crypto.randomUUID(),alias:'Asha',currency:'INR'}] : []
+  const repo = memoryRepository(accounts)
   return createStore<Session>((set, get) => {
     async function update(operation: () => Promise<void>) {
       try {
         await operation()
-        const { accounts, revision } = await repo.load()
+        const { accounts, rows, batches, revision } = await repo.load()
         if (get().mode === 'locked') return false
-        set({ accounts, revision, error: undefined })
+        set({ accounts, rows, batches, revision, epoch:get().epoch + Number(!accounts.length || batches.length !== get().batches.length), error: undefined })
         return true
       } catch (error) {
         if (get().mode !== 'locked') {
@@ -34,13 +40,15 @@ export function createSession(mode: 'demo' | 'private') {
       }
     }
     return {
-      mode, accounts: [], revision: 0, formats: [],
+      mode, accounts, epoch:0, revision: 0, formats: [], rows:[], batches:[],
+      commit: (revision,batch,rows) => update(() => repo.commitBatch(revision,batch,rows)),
+      undo: id => update(() => repo.undoBatch(get().revision,id)),
       setFormats(formats) { if (get().mode !== 'locked') set({formats}) },
       add: alias => update(() => repo.addAccount(get().revision, alias)),
       async reset() { if (await update(() => repo.clearAll(get().revision))) set({formats:[]}) },
       lock() {
         repo.lock()
-        set({ mode: 'locked', formats: [], accounts: [], revision: 0, error: undefined })
+        set({ mode: 'locked', rows:[], batches:[], formats: [], accounts: [], revision: 0, error: undefined })
       },
     }
   })

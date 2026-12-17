@@ -41,6 +41,9 @@ export async function extract(file: File, worker: PDFWorker, signal: AbortSignal
   const bytes = new Uint8Array(await file.arrayBuffer())
   signal.throwIfAborted()
   if (String.fromCharCode(...bytes.subarray(0,5)) !== '%PDF-') throw new PreviewError('Invalid PDF signature. Export the statement again.')
+  const hash = await crypto.subtle.digest("SHA-256",bytes)
+  const fileHash = Array.from(new Uint8Array(hash),n => n.toString(16).padStart(2,"0")).join("")
+  signal.throwIfAborted()
   const task = getDocument({ data: bytes, worker, stopAtErrors: true, verbosity: 0,
     useSystemFonts: true, useWorkerFetch: false, useWasm: false, disableFontFace: true })
   let disposal: Promise<void> | undefined
@@ -64,7 +67,7 @@ export async function extract(file: File, worker: PDFWorker, signal: AbortSignal
         page.cleanup()
       }
     }
-    return pages
+    return {pages,fileHash}
   } catch (error) {
     signal.throwIfAborted()
     if (error instanceof PreviewError) throw error

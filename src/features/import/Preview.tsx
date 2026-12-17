@@ -1,3 +1,4 @@
+import { Ledger } from './Ledger'
 import { compatibleFormats, listFormats, updateDevice, type DeviceFormat } from '@/adapters/storage/formats'
 import { Mapping } from './Mapping'
 import type { Pages } from '@/adapters/pdf/mapping'
@@ -14,6 +15,7 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
   const [ready, setReady] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
+  const [fileHash,setFileHash] = useState('')
   const [pages, setPages] = useState<Pages>([])
 
   useLayoutEffect(() => {
@@ -52,7 +54,7 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
       }
       signal.throwIfAborted()
       if (!file) return
-      const result = await extract(file, worker.current, signal, text => {
+      const {pages:result,fileHash:hash} = await extract(file, worker.current, signal, text => {
         if (!signal.aborted) setProgress(text)
       })
       if (signal.aborted) return
@@ -60,6 +62,7 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
       if (signal.aborted) return
       const session = store.getState()
       session.setFormats([...session.formats.filter(s => !s.device),...compatible.map(s => ({...s,device:true}))])
+      setFileHash(hash)
       setPages(result)
     } catch (issue) {
       if (!signal.aborted) setError(issue instanceof PreviewError ? issue.message : 'Could not open this file. Try again.')
@@ -74,7 +77,7 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
   return <section className="preview" aria-label="PDF preview" data-revision={revision}>
     <small>{layout ? 'Synthetic statement' : 'Private session'} · PDF preview</small>
     <h2>{layout ? 'Read the sample statement' : 'Preview a local statement'}</h2>
-    <p>One password-free INR text PDF · {limits.mib} MiB · {limits.pages} pages · {limits.rows.toLocaleString('en-IN')} rows maximum. No upload or ledger changes.</p>
+    <p>One password-free INR text PDF · {limits.mib} MiB · {limits.pages} pages · {limits.rows.toLocaleString('en-IN')} rows maximum. Local preview. Only approval adds rows to this session.</p>
     {!ready && !error && <p role="status">Preparing PDF reader…</p>}
     {progress ? <>
       <p role="status">{progress}</p>
@@ -102,8 +105,9 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
     </div>}
     {error && <p role="alert">{error}</p>}
     {pages.length > 0 && <>
-      <Mapping pages={pages} store={store} devices={devices} onDevices={setDevices}/>
+      <Mapping fileHash={fileHash} pages={pages} store={store} devices={devices} onDevices={setDevices}/>
       <button onClick={clear}>Discard preview</button>
     </>}
+    <Ledger store={store}/>
   </section>
 }

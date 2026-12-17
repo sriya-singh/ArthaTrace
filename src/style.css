@@ -71,3 +71,10 @@ th { text-transform: capitalize; background: #edf4ec; }
 .filters { background: #f5f7f2; border-radius: 14px; padding: 16px; }
 .filters input, .filters select { background: white; min-width: 0; }
 .filters label { min-width: 0; }
+.ledger { border-top: 1px solid #cad6ca; margin: 30px 0; padding-top: 18px; min-width: 0; }
+.ledger fieldset { min-width: 0; }
+.ledger h3 { font-size: 20px; font-weight: 650; margin: 18px 0 6px; }
+.mapping .ledger input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; margin: 0 6px 0 0; }
+.ledger .mismatch { padding: 12px; background: #fff0df; margin-block: 8px; color: #803612; overflow-wrap: anywhere; }
+.ledger .overlaps { max-height: 350px; overflow: auto; padding: 12px; background: #f4f6ee; overflow-wrap: anywhere; }
+.mapping .ledger .action:not(:disabled):hover { background: #083d30; }

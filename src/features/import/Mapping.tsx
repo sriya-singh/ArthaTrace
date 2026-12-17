@@ -1,3 +1,4 @@
+import { Approval } from './Approval'
 import { formats, layoutFor, matches, names, preview, suggest, type Layout, type Pages, type Saved } from '@/adapters/pdf/mapping'
 import { settingsOnly, updateDevice, type DeviceFormat } from '@/adapters/storage/formats'
 import { useMemo, useState } from 'react'
@@ -14,7 +15,7 @@ function initial(pages: Pages, saved: Saved[]) {
   return { draft: match ?? layoutFor(head,pages[0]), match, review: !match && saved.length > 0 }
 }
 
-export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[]; onDevices: (items:DeviceFormat[]) => void; pages: Pages; store: ReturnType<typeof createSession>}) {
+export function Mapping({fileHash,pages,store,devices,onDevices}: {fileHash:string; devices: DeviceFormat[]; onDevices: (items:DeviceFormat[]) => void; pages: Pages; store: ReturnType<typeof createSession>}) {
   const saved = useStore(store,s => s.formats)
   const [start] = useState(() => initial(pages,saved))
   const [draft,setDraft] = useState<Layout>(start.draft)
@@ -25,9 +26,12 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
   const [name,setName] = useState(start.match?.name ?? '')
   const [editing,edit] = useState(start.review)
   const [dirty,mark] = useState(false)
+  const [focusLine,setFocusLine] = useState(0)
   const [page,setPage] = useState(0)
   const current = saved.find(s => s.id === selected)
   const result = useMemo(() => preview(pages,draft,limits.rows),[pages,draft])
+  const original = result.original ?? []
+  const rejected = result.review.filter(r=>r.issue !== "Running balance mismatch").length
   const problem = result.error || result.issues.length > 0
   const unique = name.trim() && ![...saved,...devices].some(s => s.name.toLowerCase() === name.trim().toLowerCase() && s.id !== selected)
   const safeHeader = draft.headers.every(h => !/\d/.test(h)) && draft.headers.some(Boolean)
@@ -108,6 +112,7 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
           <div className="sheet" role="region" aria-label="PDF text with column guides" tabIndex={0}>
             <svg viewBox="0 0 1000 1100" aria-hidden="true">
               {lines.map((line,i) => <g key={i}>
+                {i+1 === focusLine && <rect id="source-row" x="0" y={line[0].y*1100-25} width="1000" height="34" fill="#ffd27d"/>}
                 {line === head && <rect x="0" y={line[0].y*1100-28} width="1000" height="34" fill="#def1e4"/>}
                 {line.map((t,j) => <text key={j} x={t.x*1000} y={t.y*1100}
                   textLength={t.width*1000} lengthAdjust="spacingAndGlyphs"
@@ -183,6 +188,15 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
       </div>
     </>}
     {result.rows.length > 0 && <Results key={JSON.stringify(draft)+result.rows.length} rows={result.rows} pageCount={pages.length}/>}
+    {draft.date && original.length > 0 && !rejected && <Approval key={JSON.stringify(draft)} store={store}
+      fileHash={fileHash} pages={pages} reverse={draft.reverse} rows={original} rejected={rejected}
+      highlight={(sourcePage,line)=>{
+        setPage(sourcePage-1)
+        setFocusLine(line)
+        edit(true)
+        requestAnimationFrame(()=>document.getElementById("source-row")?.scrollIntoView({block:"center"}))
+      }}/>}
+    {rejected > 0 && <p>{rejected} rejected lines. Import blocked until the statement is complete.</p>}
     <h2>Statement formats</h2>
     <fieldset disabled={busy}>
       <legend>Save location</legend>

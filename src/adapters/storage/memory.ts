@@ -12,8 +12,8 @@ function save<T extends { id: string }>(items: T[], item: T, replace = false) {
   else throw Error('Duplicate ID')
 }
 
-export function memoryRepository(): Repository {
-  let state: Workspace | undefined = empty()
+export function memoryRepository(accounts: Workspace["accounts"] = []): Repository {
+  let state: Workspace | undefined = {...empty(),accounts:structuredClone(accounts)}
   function read() {
     if (!state) throw Error('Session ended')
     return state
@@ -34,7 +34,7 @@ export function memoryRepository(): Repository {
     lock() { state = undefined },
     clearAll: rev => write(rev, draft => {
       delete draft.activeModelId
-      Object.assign(draft, empty())
+      Object.assign(draft, empty(), {accounts:structuredClone(accounts)})
     }),
     addAccount: (rev, input) => write(rev, draft => {
       const alias = aliasSchema.parse(input)
@@ -45,6 +45,8 @@ export function memoryRepository(): Repository {
     }),
     commitBatch: (rev, batch, rows) => write(rev, draft => {
       if (!rows.length || !draft.accounts.some(a => a.id === batch.accountId)) throw Error('Invalid batch')
+      if (batch.fileHash && draft.batches.some(b => b.accountId === batch.accountId && b.fileHash === batch.fileHash))
+        throw Error("Statement already committed")
       save(draft.batches, batch)
       const ids = new Set(draft.rows.map(row => row.id))
       for (const input of rows) {

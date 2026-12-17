@@ -92,3 +92,13 @@ Reported incomplete wrapped text after page breaks and requested filters. Codex 
 ## 2026-12-18 · F2/F3 new payment at page start
 
 Feedback — Leading text belonging to a new transaction was attached to the previous page. Codex updated joinPageBreak in rows.ts and tests/mapping.test.ts to prefer a close same-page payment in automatic mode and split separated runs. Explicit placement remains authoritative. Model and effort unavailable. Lint, typecheck, 36 Vitest tests, build and 15 Chromium tests passed. Synthetic fixtures only. Equal spacing may still be ambiguous.
+
+## 2026-12-18 · F4 · Plan, Build, Test, Document
+
+Request — Normalize, reconcile, check duplicates and commit a statement. Codex inspected SRS checks and the existing memory repository, implemented domain arithmetic and browser approval, then used synthetic unit and Chromium tests. Model and effort unavailable.
+
+Files — domain/ledger/reconcile, PDF extraction and mapping, repository contract and memory adapter, session and private shell, import approval, statement helpers, preview and ledger, styles, tests/reconcile.test.ts, e2e/ledger.spec.ts, README and decisions.
+
+Typecheck caught a missing file hash state declaration during wiring. Restored it and ran the full suite twice. Final lint, typecheck, 42 Vitest checks, production build and 18 Chromium tests passed. Verified ₹810 discrepancy and source highlighting, identity multiplicity, negative and missing balances, unsafe arithmetic, disconnected periods, full demo import after filtering, replay guard, undo, partial overlap, private refresh and empty browser storage after private commitment without remembered settings.
+
+Limits — Synthetic inputs only. Currency assumed INR. Summary recognition is limited to basic English labels. Interleaved same-day overlaps can require a consolidated statement. No persistent ledger, transaction editing, classification or hosted checks. Vite warned about the main chunk at about 1,016 kB. Next F5.

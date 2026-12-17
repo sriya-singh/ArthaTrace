@@ -177,6 +177,11 @@ export function readLines(lines: Token[][], page: number, remaining: number, map
       finished = true
       continue
     }
+    if (/^total\s+(debits?|credits?)\s*:?\s*₹?[\d,.]+$/i.test(text)) {
+      mapping?.metadata?.push(key)
+      previous = undefined
+      continue
+    }
     if (fix?.kind === "metadata" || /^(opening|closing)( balance)?\s+₹?[-+,\d.]+(\s*(cr|dr))?$/i.test(text)) {
       mapping?.metadata?.push(key)
       previous = undefined

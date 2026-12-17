@@ -111,7 +111,9 @@ function iso(text: string, pattern: string) {
 function signed(row: Row, layout: Layout) {
   const amount = (value:string) => value && value !== '-' ? parsePaise(value) : 0
   if (!row.amount) {
-    const debit = amount(row.debit), credit = amount(row.credit)
+    if (/CR$/i.test(row.debit) || /DR$/i.test(row.credit)) throw Error("Conflicting debit or credit suffix")
+    const debit = /DR$/i.test(row.debit) ? -amount(row.debit) : amount(row.debit)
+    const credit = amount(row.credit)
     if (debit < 0 || credit < 0 || !!debit === !!credit) throw Error('Check debit and credit')
     return credit - debit
   }
@@ -121,6 +123,7 @@ function signed(row: Row, layout: Layout) {
       throw Error('Check direction')
     return amount(row.amount) * (direction.startsWith('d') ? -1 : 1)
   }
+  if (layout.invert && /DR$|CR$/i.test(row.amount)) throw Error('Conflicting amount convention')
   return amount(row.amount) * (layout.invert ? -1 : 1)
 }
 
@@ -183,6 +186,7 @@ export function preview(pages: Pages, layout: Layout, limit: number, fixes: Fixe
         last = row.date
       }
       const movement = signed(row,layout)
+      if (!movement) throw Error("Zero movement")
       row.net = (BigInt(movement) < 0n ? '-' : '') + Math.floor(Math.abs(movement)/100) + '.' + String(Math.abs(movement)%100).padStart(2,'0')
       const balance = row.balance ? parsePaise(row.balance) : undefined
       if (prior !== undefined && balance !== undefined && BigInt(prior)+BigInt(movement) !== BigInt(balance))
@@ -194,5 +198,5 @@ export function preview(pages: Pages, layout: Layout, limit: number, fixes: Fixe
     }
   }
   const flagged = new Set(review.map(row => row.page+':'+row.line))
-  return {metadata, review, rows:rows.filter(row => !flagged.has(row.page+':'+row.line)), issues, error:''}
+  return {original: rows, metadata, review, rows:rows.filter(row => !flagged.has(row.page+':'+row.line)), issues, error:''}
 }
