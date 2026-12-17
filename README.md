@@ -30,12 +30,18 @@ Dev and build generate both synthetic PDFs from source. Tests read generated tex
 
 From home, choose Private Session and add a fictional INR account nickname. Try a duplicate, cancel or confirm Clear session, or choose Lock and end session. Each tab starts empty. Refreshing, leaving the private route or ten minutes without interaction ends the temporary workspace. Lock is final in this mode. There is no saved copy or recovery. JavaScript cannot guarantee physical erasure of memory.
 
+## Map and reuse a layout
+
+Choose **Edit mapping** or use the editor that opens when recognition fails. Pick the header line above the first payment. The guide shows positioned PDF text without graphics. Adjust end percentages, split or combine columns, and assign each role once. Ignore unused fields. Use a posting date, description and either debit plus credit or amount with optional direction. Select the date format explicitly for ambiguous dates. Check source order, wrapped descriptions and header height.
+
+Review the normalized table and any flagged rows. Enter a generic name and choose **Save this format**. Choose another PDF in the same session to reuse it. Edit and confirm an update to increment its version, or delete it. Multiple matching formats require manual selection. Session formats disappear on reset, lock, navigation away or reload. No account identifier is needed.
+
 ## Scope and next step
 
-F2 provides a read-only preview. Under Private Session, wait for the file picker and choose a downloaded synthetic sample. Extraction runs locally. Account changes, navigation, lock or Discard preview remove the preview. Downloaded files remain on disk. Never add real statements to this repository.
+F2 and F3 provide a read-only preview with editable column mapping. Under Private Session, wait for the file picker and choose a downloaded synthetic sample. Extraction runs locally. Account changes, navigation, lock or Discard preview remove the preview. Downloaded files remain on disk. Never add real statements to this repository.
 
-The reader accepts one password-free selectable-text INR PDF up to 10 MiB, 100 pages and 25,000 rows. Tested layouts are the synthetic split debit/credit and signed amount tables. Each page needs a recognized header and transaction rows. Scans, unusual footers, custom encodings and ambiguous continuations may fail. No real bank format is certified. Source order and displayed amounts are provisional. No date interpretation, currency verification, balance reconciliation or ledger commit occurs yet.
+The reader accepts one password-free selectable-text INR PDF up to 10 MiB, 100 pages and 25,000 rows. Tested layouts are the synthetic split debit/credit and signed amount tables. Each page needs the same selectable table header and transaction rows. Scans, unusual footers, custom encodings and ambiguous continuations may fail. No real bank format is certified. Normalized dates and signed INR amounts are provisional. Adjacent running balances are checked when available. Currency verification, full reconciliation and ledger commits are pending.
 
-Next implement F3 interactive mapping before F4 reconciliation. There is no protected vault or backup. Keep saved imports disabled until protected storage and recovery pass review. Hosted CI and deployment remain pending.
+Next implement F4 reconciliation. There is no protected vault or backup. Keep saved imports disabled until protected storage and recovery pass review. Hosted CI and deployment remain pending.
 
 See the [SRS](ArthaTrace-SRS.md), [decisions](docs/decisions.md) and [evidence pack](docs/evidence.md).

@@ -1,40 +1,17 @@
+import { Mapping } from './Mapping'
+import type { Pages } from '@/adapters/pdf/mapping'
+import type { createSession } from '@/app/session'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { extract, limits, prepareWorker } from '@/adapters/pdf/extract'
-import { PreviewError, type Row } from '@/adapters/pdf/rows'
+import { PreviewError } from '@/adapters/pdf/rows'
 
-function Results({ rows }: { rows: Row[] }) {
-  const [start, setStart] = useState(0)
-  const size = 10
-  const end = Math.min(rows.length, start + size)
-  const fields = rows.some(r => r.amount)
-    ? (rows.some(r => r.credit || r.debit) ? ['amount','debit','credit'] : ['amount'])
-    : ['debit','credit']
-  const columns = (['page','date','description',...fields,'balance'] as (keyof Omit<Row,'tokens'>)[])
-  return <>
-    <h2>{rows.length} {rows.length === 1 ? 'row' : 'rows'} across {rows.at(-1)?.page} {rows.at(-1)?.page === 1 ? 'page' : 'pages'}</h2>
-    <p role="status">Showing {start + 1}–{end} · Source order · Unverified INR values</p>
-    <div className="table-wrap" role="region" aria-label="Extracted transactions" tabIndex={0}>
-      <table aria-label="Statement preview">
-        <thead><tr>{columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
-        <tbody>{rows.slice(start,end).map((row,i) => <tr key={i}>
-          {columns.map(c => <td key={c}>{row[c] || '—'}</td>)}
-        </tr>)}</tbody>
-      </table>
-    </div>
-    <div className="pager">
-      <button disabled={!start} onClick={() => setStart(start-size)}>Previous</button>
-      <button disabled={end === rows.length} onClick={() => setStart(end)}>Next</button>
-    </div>
-  </>
-}
-
-export function Preview({ layout, revision }: { layout?: string; revision: number }) {
+export function Preview({ layout, revision, store }: { store: ReturnType<typeof createSession>; layout?: string; revision: number }) {
   const worker = useRef<ReturnType<typeof prepareWorker> | null>(null)
   const active = useRef<AbortController | null>(null)
   const [ready, setReady] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
-  const [rows, setRows] = useState<Row[]>([])
+  const [pages, setPages] = useState<Pages>([])
 
   useLayoutEffect(() => {
     const instance = prepareWorker()
@@ -51,7 +28,7 @@ export function Preview({ layout, revision }: { layout?: string; revision: numbe
   function clear() {
     active.current?.abort()
     active.current = null
-    setRows([])
+    setPages([])
     setProgress('')
     setError('')
   }
@@ -74,7 +51,7 @@ export function Preview({ layout, revision }: { layout?: string; revision: numbe
       const result = await extract(file, worker.current, signal, text => {
         if (!signal.aborted) setProgress(text)
       })
-      if (!signal.aborted) setRows(result)
+      if (!signal.aborted) setPages(result)
     } catch (issue) {
       if (!signal.aborted) setError(issue instanceof PreviewError ? issue.message : 'Could not open this file. Try again.')
     } finally {
@@ -100,8 +77,8 @@ export function Preview({ layout, revision }: { layout?: string; revision: numbe
         if (file) void read(file)
       }}/>}
     {error && <p role="alert">{error}</p>}
-    {rows.length > 0 && <>
-      <Results rows={rows}/>
+    {pages.length > 0 && <>
+      <Mapping pages={pages} store={store}/>
       <button onClick={clear}>Discard preview</button>
     </>}
   </section>

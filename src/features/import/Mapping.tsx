@@ -1,0 +1,151 @@
+import { useMemo, useState } from 'react'
+import { useStore } from 'zustand'
+import type { createSession } from '@/app/session'
+import { limits } from '@/adapters/pdf/extract'
+import { formats, layoutFor, matches, names, preview, suggest, type Layout, type Pages, type Saved } from '@/adapters/pdf/mapping'
+import type { Field } from '@/adapters/pdf/rows'
+import { Results } from './Results'
+
+function initial(pages: Pages, saved: Saved[]) {
+  const compatible = saved.filter(s => pages[0].some(line => matches(s,line)))
+  const match = compatible.length === 1 ? compatible[0] : undefined
+  const head = suggest(pages[0])
+  return { draft: match ?? layoutFor(head,pages[0]), match, review: !match && saved.length > 0 }
+}
+
+export function Mapping({pages,store}: {pages: Pages; store: ReturnType<typeof createSession>}) {
+  const saved = useStore(store,s => s.formats)
+  const [start] = useState(() => initial(pages,saved))
+  const [draft,setDraft] = useState<Layout>(start.draft)
+  const [selected,select] = useState(start.match?.id ?? '')
+  const [name,setName] = useState(start.match?.name ?? '')
+  const [editing,edit] = useState(start.review)
+  const [dirty,mark] = useState(false)
+  const [page,setPage] = useState(0)
+  const current = saved.find(s => s.id === selected)
+  const result = useMemo(() => preview(pages,draft,limits.rows),[pages,draft])
+  const problem = result.error || result.issues.length > 0
+  const unique = name.trim() && !saved.some(s => s.name.toLowerCase() === name.trim().toLowerCase() && s.id !== selected)
+  const safeHeader = draft.headers.every(h => !/\d/.test(h)) && draft.headers.some(Boolean)
+  const lines = pages[page]
+  const head = lines.find(line => matches(draft,line))
+  const shift = head ? head[0].x - draft.positions[0] : 0
+  function change(patch: Partial<Layout>) {
+    setDraft({...draft,...patch})
+    mark(true)
+    edit(true)
+  }
+  function choose(id: string) {
+    const format = saved.find(s => s.id === id)
+    select(id)
+    setName(format?.name ?? '')
+    if (format) setDraft(format)
+    mark(false)
+    edit(true)
+  }
+  function save() {
+    if (problem || !safeHeader || !unique) return
+    if (current && !window.confirm('Replace the selected format with a new version?')) return
+    const next = {...draft,id:current?.id ?? crypto.randomUUID(),name:name.trim(),version:(current?.version ?? 0)+1}
+    store.getState().setFormats([...saved.filter(s => s.id !== next.id),next])
+    select(next.id)
+    mark(false)
+    edit(false)
+  }
+  return <div className="mapping">
+    <p role="status">{problem ? 'Review mapping before using these rows.' :
+      current && !dirty ? 'Using '+current.name+' · v'+current.version :
+      start.review && !dirty ? 'No unique saved match. Review the suggested columns.' : 'Check the preview against your statement.'}</p>
+    {result.error && <p role="alert">{result.error}</p>}
+    {result.issues.length > 0 && <div className="issues" role="region" aria-label="Mapping issues" tabIndex={0}>
+      {result.issues.map((issue,i) => <p key={i}>{issue}</p>)}
+    </div>}
+    {!problem && <button onClick={() => edit(!editing)}>{editing ? 'Hide mapping' : 'Edit mapping'}</button>}
+    {(editing || problem) && <>
+      <div className="mapping-grid">
+        <div>
+          <h2>PDF text · page {page+1}</h2>
+          <p>Choose the header above the transactions. Lines are shown in reading order. Numbers mark horizontal positions.</p>
+          <label>Source page<select value={page} onChange={e => setPage(Number(e.target.value))}>
+            {pages.map((_,i) => <option key={i} value={i}>Page {i+1}</option>)}
+          </select></label>
+          <div className="sheet" role="region" aria-label="PDF text with column guides" tabIndex={0}>
+            <svg viewBox="0 0 1000 1100" aria-hidden="true">
+              {lines.map((line,i) => <g key={i}>
+                {line === head && <rect x="0" y={line[0].y*1100-28} width="1000" height="34" fill="#def1e4"/>}
+                {line.map((t,j) => <text key={j} x={t.x*1000} y={t.y*1100}
+                  textLength={t.width*1000} lengthAdjust="spacingAndGlyphs"
+                  fontSize={Math.max(9,t.height*900)}>{t.text}</text>)}
+              </g>)}
+              {draft.cuts.map((x,i) => <line key={i} x1={(x+shift)*1000} x2={(x+shift)*1000}
+                y1="0" y2="1100" stroke="#b45126" strokeWidth="2" strokeDasharray="7 4"/>)}
+            </svg>
+          </div>
+          <div className="source" role="region" aria-label="PDF text lines" tabIndex={0}>
+            {lines.map((line,i) => <button key={i} aria-pressed={matches(draft,line)}
+              onClick={() => change(layoutFor(line,lines))}>
+              {line.map((t,j) => <span key={j}><b>{Math.round(t.x*100)}%</b> {t.text}</span>)}
+            </button>)}
+          </div>
+        </div>
+        <div>
+          <h2>Column mapping</h2>
+          <p>Set the right edge of each column as a percentage of page width. Split or remove boundaries for fragmented headers.</p>
+          {draft.fields.map((role,i) => <div key={i} className="binding">
+            <label>{i+1} · {head?.filter(t => t.x+t.width/2-shift >= (draft.cuts[i-1] ?? 0) && t.x+t.width/2-shift < (draft.cuts[i] ?? 1)).map(t => t.text).join(' ') || 'Column'}
+              <select aria-label={'Field '+(i+1)} value={role} onChange={e =>
+                change({fields:draft.fields.map((f,j) => i===j ? e.target.value as Field : f)})}>
+                {Object.entries(names).map(([field,label]) => <option key={field} value={field}>{label}</option>)}
+              </select>
+            </label>
+            {i < draft.cuts.length && <label>End %
+              <input type="number" min="0.1" max="99.9" step="0.1" aria-label={'Boundary '+(i+1)}
+                value={Math.round(draft.cuts[i]*1000)/10}
+                onChange={e => change({cuts:draft.cuts.map((x,j) => i===j ? Number(e.target.value)/100 : x)})}/>
+            </label>}
+            <button aria-label={'Split column '+(i+1)} onClick={() => {
+              const cuts = [...draft.cuts], fields = [...draft.fields]
+              cuts.splice(i,0,((cuts[i-1] ?? 0)+(cuts[i] ?? 1))/2)
+              fields.splice(i+1,0,'ignore')
+              change({cuts,fields})
+            }}>+</button>
+            {i < draft.cuts.length && <button aria-label={'Remove boundary '+(i+1)} onClick={() =>
+              change({cuts:draft.cuts.filter((_,j) => j!==i),fields:draft.fields.filter((_,j) => j!==i+1)})}>−</button>}
+          </div>)}
+        </div>
+      </div>
+      <div className="options">
+        <label>Date format<select value={draft.date} onChange={e => change({date:e.target.value})}>
+          <option value="">Choose format</option>{formats.map(f => <option key={f}>{f}</option>)}
+        </select></label>
+        <label>Rows in PDF<select value={Number(draft.reverse)} onChange={e => change({reverse:e.target.value==='1'})}>
+          <option value="0">Oldest first</option><option value="1">Newest first</option>
+        </select></label>
+        <label>Header height<select value={draft.skip} onChange={e => change({skip:Number(e.target.value)})}>
+          {[0,1,2].map(n => <option key={n} value={n}>{n+1} lines</option>)}
+        </select></label>
+        <label><input type="checkbox" checked={draft.wrap} onChange={e => change({wrap:e.target.checked})}/> Merge wrapped descriptions</label>
+        {draft.fields.includes('amount') && !draft.fields.includes('direction') &&
+          <label><input type="checkbox" checked={draft.invert} onChange={e => change({invert:e.target.checked})}/> Positive means debit</label>}
+      </div>
+    </>}
+    {result.rows.length > 0 && <Results key={JSON.stringify(draft)} rows={result.rows}/>}
+    <h2>Session formats</h2>
+    <p>Formats expire when this session ends. Use a generic name without personal details.</p>
+    <div className="options">
+      <label>Saved format<select value={selected} onChange={e => choose(e.target.value)}>
+        <option value="">New format</option>
+        {saved.map(s => <option key={s.id} value={s.id}>{s.name} · v{s.version}</option>)}
+      </select></label>
+      <label>Format name<input autoComplete="off" value={name} maxLength={48} onChange={e => setName(e.target.value)}/></label>
+      <button disabled={!!problem || !unique || !safeHeader} onClick={save}>{current ? 'Update format' : 'Save this format'}</button>
+      {current && <button onClick={() => {
+        if (!window.confirm('Delete this session format?')) return
+        store.getState().setFormats(saved.filter(s => s.id !== selected))
+        choose('')
+      }}>Delete format</button>}
+    </div>
+    {!safeHeader && <p>Choose a text header without numbers to save a format.</p>}
+    {name.trim() && !unique && <p>Choose a unique format name.</p>}
+  </div>
+}

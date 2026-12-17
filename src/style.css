@@ -42,3 +42,22 @@ td, th { text-align: right; padding: 10px 14px; border-bottom: 1px solid #d6dfd4
 th { text-transform: capitalize; background: #edf4ec; }
 :is(td,th):nth-child(-n+3) { text-align: left; }
 .pager { display: flex; gap: 12px; }
+.mapping { border-top: 1px solid #d6dfd4; margin-top: 22px; padding-top: 10px; }
+.mapping-grid, .options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 320px),1fr)); align-items: start; gap: 22px; margin: 18px 0; }
+.mapping-grid > div { min-width: 0; }
+.options { grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); align-items: end; gap: 12px; }
+.mapping label { display: block; letter-spacing: .04em; overflow-wrap: anywhere; }
+.mapping :is(input,select,button) { padding: 10px; margin-top: 5px; font-size: 14px; }
+.mapping input:not([type=checkbox]) { width: 100%; }
+.mapping input[type=checkbox] { accent-color: #115641; }
+.source,.issues { max-height: 390px; overflow: auto; margin-top: 10px; }
+.issues { background: #fff4d8; padding: 4px 15px; max-height: 140px; }
+.source button { display: flex; flex-wrap: wrap; width: 100%; text-align: left; gap: 8px; overflow-wrap: anywhere; font-weight: 400; }
+.source b { color: #516a61; font-size: 11px; }
+.source button[aria-pressed=true] { background: #def1e4; border-color: #115641; }
+.binding { display: grid; grid-template-columns: minmax(0,1fr) 82px 34px 34px; gap: 5px; align-items: end; margin-bottom: 10px; }
+.mapping button:not(:disabled):hover { background: #def1e4; }
+@media(max-width:480px) { .binding { grid-template-columns: 1fr 1fr; } }
+.sheet { max-height: 320px; overflow: auto; border: 1px solid #d6dfd4; margin-top: 12px; }
+.sheet svg { min-width: 700px; width: 100%; font-family: monospace; }
+.issues { overflow-wrap: anywhere; }

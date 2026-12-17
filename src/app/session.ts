@@ -1,9 +1,12 @@
+import type { Saved } from '@/adapters/pdf/mapping'
 import { createStore } from 'zustand/vanilla'
 import { memoryRepository } from '@/adapters/storage/memory'
 import type { Workspace } from '@/application/repository'
 
 type Session = {
   mode: 'demo' | 'private' | 'locked'
+  formats: Saved[]
+  setFormats: (formats: Saved[]) => void
   accounts: Workspace['accounts']
   revision: number
   error?: string
@@ -31,12 +34,13 @@ export function createSession(mode: 'demo' | 'private') {
       }
     }
     return {
-      mode, accounts: [], revision: 0,
+      mode, accounts: [], revision: 0, formats: [],
+      setFormats(formats) { if (get().mode !== 'locked') set({formats}) },
       add: alias => update(() => repo.addAccount(get().revision, alias)),
-      async reset() { await update(() => repo.clearAll(get().revision)) },
+      async reset() { if (await update(() => repo.clearAll(get().revision))) set({formats:[]}) },
       lock() {
         repo.lock()
-        set({ mode: 'locked', accounts: [], revision: 0, error: undefined })
+        set({ mode: 'locked', formats: [], accounts: [], revision: 0, error: undefined })
       },
     }
   })

@@ -79,6 +79,6 @@ export function PrivateSession() {
         }
       }}><Trash2 size={17}/> Clear session</button>}
     </aside>
-    <Preview key={revision} revision={revision}/>
+    <Preview store={store} key={revision} revision={revision}/>
   </>
 }

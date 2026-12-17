@@ -46,3 +46,11 @@ Changes — src/adapters/pdf, src/features/import/Preview.tsx, both workspace vi
 Initial browser run passed 7 of 9. PDF.js combined a split decimal into one token with whitespace before the decimal point. Reproduced with synthetic text, normalized punctuation boundaries and added ambiguity guards. Final lint, typecheck, 21 Vitest checks, production build and 9 Chromium tests passed. Both demos produced 54 rows. Verified offline private extraction with no observed requests, rotation, reverse order, wrapped text, fragments, cancellation during sample fetch, lock and rejection of image-only, header-only and damaged pages.
 
 Limitations — Vite warned about the main chunk (840 kB minified). No large-document benchmark, encrypted fixture test, real bank compatibility claim or deployment. F3 mapping and F4 reconciliation are pending.
+
+## 2026-12-18 · F3 and F2 fallback · Understand, Plan, Build, Test, Document
+
+Feedback — A transaction appeared before a recognized header. Request — Allow manual mapping and reusable layouts. No actual statement was requested or inspected. Model and reasoning effort unavailable. Codex used repository inspection to identify the early rejection and synthetic PDF generation with Chromium to test the replacement flow.
+
+Changed PDF adapters, session state, both workspace views, import editor and results, styles, README, decisions, tests/mapping.test.ts and e2e/mapping.spec.ts. Synthetic unfamiliar headings and a direction column exercised mapping, explicit updates, reuse across months, changed order, invalid dates and deletion. Added guards for overlapping columns, incompatible roles, header height, order and running balances.
+
+Local lint, typecheck, 25 Vitest checks, production build and 10 Chromium tests passed. Vite warned about the main chunk at approximately 890 kB minified. Session-only templates, positioned text without original graphics and repeated header requirements remain limitations. Actual bank compatibility is unverified. F4 full reconciliation and ledger commit remain pending.

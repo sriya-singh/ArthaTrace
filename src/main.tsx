@@ -47,7 +47,7 @@ function Demo() {
       <button onClick={() => { void store.getState().reset(); setLayout('split') }}><RotateCcw size={17}/> Reset demo</button>
       <p>Both layouts contain the same fictional transactions. Rows are shown before reconciliation.</p>
     </aside>
-    <Preview key={layout + revision} layout={layout} revision={revision}/>
+    <Preview store={store} key={layout + revision} layout={layout} revision={revision}/>
   </>
 }
 

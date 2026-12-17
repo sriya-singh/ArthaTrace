@@ -1,6 +1,6 @@
 import { getDocument, GlobalWorkerOptions, PDFWorker, Util, type PDFPageProxy } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { PreviewError, reconstruct, type Row, type Token } from './rows'
+import { PreviewError, linesOf, type Token } from './rows'
 
 GlobalWorkerOptions.workerSrc = workerUrl
 export const limits = { mib: 10, pages: 100, rows: 25000 }
@@ -50,7 +50,7 @@ export async function extract(file: File, worker: PDFWorker, signal: AbortSignal
   try {
     const pdf = await task.promise
     if (!pdf.numPages || pdf.numPages > max.pages) throw new PreviewError('Invalid page count. Choose a shorter statement.')
-    const rows: Row[] = []
+    const pages: Token[][][] = []
     for (number = 1; number <= pdf.numPages; number++) {
       signal.throwIfAborted()
       report('Reading page ' + number + ' of ' + pdf.numPages)
@@ -58,12 +58,13 @@ export async function extract(file: File, worker: PDFWorker, signal: AbortSignal
       try {
         const tokens = await tokensFor(page)
         signal.throwIfAborted()
-        rows.push(...reconstruct(tokens, number, max.rows - rows.length))
+        if (!tokens.length) throw new PreviewError("Page " + number + " — No selectable text. Choose a text PDF.")
+        pages.push(linesOf(tokens))
       } finally {
         page.cleanup()
       }
     }
-    return rows
+    return pages
   } catch (error) {
     signal.throwIfAborted()
     if (error instanceof PreviewError) throw error

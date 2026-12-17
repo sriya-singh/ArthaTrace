@@ -22,3 +22,10 @@
 - The preview component owns the worker. Its React key binds the revision and demo layout. Each request has a unique AbortController. Cancel destroys the document task, and replacing the component terminates its worker. Discard full document bytes after extraction and retain only reconstructed cells and source tokens in memory.
 - Group top-left normalized text baselines within one third of median height. Recompute header boundaries per page. Accept recognized page and closing footers near the bottom. Reject unknown table lines and uncertain page continuations. Keep duplicates and source order for later review.
 - Rotation support covers quarter turns. Header labels must be recognizable as individual text items. Full column editing and date interpretation remain downstream. A plausible row is not proof of a correct financial statement.
+
+## 2026-12-18 · F3 mapping and F2 recovery
+
+- Retain selectable lines in the mounted preview so failed header inference can be corrected locally. Render the PDF text layer with boundary guides and a keyboard-accessible list. No embedded PDF viewer or original file persistence.
+- Store session layouts in the ephemeral Zustand store. Save header labels, horizontal positions, boundaries, bindings and conventions. No example transactions or account IDs are needed. Require explicit updates and bump the version. Reset and lock drop layouts.
+- Try a unique header and geometry match before generic field suggestions. Ambiguous dates require a format. Validate parsed calendar dates, direction, order and adjacent running balances before saving. Reject a header selection that consumes detected payments.
+- Require repeating headers with stable geometry. Layouts with missing headers, single fused text items spanning several fields, unexpected footers or custom encodings may remain unreadable. Indistinguishable day/month permutations cannot be detected from values alone. Review the date setting before relying on the preview.

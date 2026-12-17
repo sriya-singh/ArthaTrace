@@ -9,10 +9,12 @@ export type Token = {
 
 const roles = ['date', 'description', 'debit', 'credit', 'amount', 'balance'] as const
 type Role = typeof roles[number]
-type Cells = Record<Role, string>
-export type Row = Cells & { page: number; tokens: Token[] }
+export type Field = Role | 'ignore' | 'direction' | 'valueDate' | 'reference'
+type Cells = Record<Role, string> & Partial<Record<Field, string>>
+export type Columns = {role: Field; right: number}[]
+export type Row = Cells & { net?: string; page: number; tokens: Token[] }
 
-const labels: Record<Role, string[]> = {
+export const labels: Record<Role, string[]> = {
   date: ['date','transaction date','txn date','posting date'],
   description: ['description','narration','particulars','transaction details'],
   debit: ['debit','withdrawal','debit amount'],
@@ -34,7 +36,7 @@ function header(line: Token[]) {
   }))
 }
 
-function linesOf(tokens: Token[]) {
+export function linesOf(tokens: Token[]) {
   const heights = tokens.map(t => t.height).sort((a,b) => a-b)
   const tolerance = heights[Math.floor(heights.length / 2)] / 3
   const lines: Token[][] = []
@@ -46,30 +48,44 @@ function linesOf(tokens: Token[]) {
   return lines.map(line => line.sort((a,b) => a.x-b.x))
 }
 
-const datePattern = /^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.](?:\d{1,2}|[A-Za-z]{3})[-/.]\d{2,4})$/
+export const datePattern = /^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.](?:\d{1,2}|[A-Za-z]{3})[-/.]\d{2,4})$/
 
 function validMoney(value: string) {
   try { parsePaise(value); return true } catch { return false }
 }
 
 export function reconstruct(tokens: Token[], page: number, remaining: number) {
+  return readLines(linesOf(tokens), page, remaining)
+}
+
+export function readLines(lines: Token[][], page: number, remaining: number,
+  mapping?: { columns: Columns; isHeader: (line: Token[]) => boolean; wrap: boolean; skip: number }) {
   const rows: Row[] = []
-  let columns: ReturnType<typeof header>
+  let columns: Columns | undefined
+  let skip = 0
   let previous: Row | undefined
   let finished = false
   const fail = (why: string): never => { throw new PreviewError('Page ' + page + ' — ' + why) }
-  for (const line of linesOf(tokens)) {
+  for (const line of lines) {
+    const transaction = line.some(t => datePattern.test(t.text)) && line.some(t => validMoney(t.text))
+    if (skip > 0) {
+      if (transaction) fail("Header height would hide a transaction.")
+      skip--
+      continue
+    }
     const text = line.map(t => t.text).join(' ')
-    const next = header(line)
+    const next = mapping ? (mapping.isHeader(line) ? mapping.columns : undefined) : header(line)
     if (next) {
+      if (transaction) fail("Choose a header, not a transaction.")
       columns = next
+      skip = mapping?.skip ?? 0
       previous = undefined
       finished = false
       continue
     }
     if (!columns) {
-      if (line.some(t => datePattern.test(t.text)) && line.some(t => validMoney(t.text))) {
-        fail('Transaction before a recognized header. Check the layout.')
+      if (transaction) {
+        fail('Select the header above the first transaction.')
       }
       continue
     }
@@ -79,9 +95,11 @@ export function reconstruct(tokens: Token[], page: number, remaining: number) {
     }
     if (finished) fail('Unexpected text after the footer. Check the page.')
     const cells: Cells = {date:'',description:'',debit:'',credit:'',amount:'',balance:''}
-    const ends: Partial<Record<Role, number>> = {}
+    const ends: Partial<Record<Field, number>> = {}
     for (const token of line) {
       const { role } = columns.find(c => token.x + token.width / 2 < c.right)!
+      if (role === 'ignore') continue
+      cells[role] ??= ''
       const end = ends[role]
       if (role !== 'description' && end !== undefined && token.x - end > .02) {
         fail('Separated values in one column. Check the column layout.')
@@ -93,10 +111,12 @@ export function reconstruct(tokens: Token[], page: number, remaining: number) {
     for (const role of ['debit','credit','amount','balance'] as const) {
       cells[role] = cells[role].replace(/(\d)\s*([.,])\s*(?=\d)/g, '$1$2')
     }
+    if (cells.debit === '-') cells.debit = ''
+    if (cells.credit === '-') cells.credit = ''
     const {date, description, debit, credit, amount, balance} = cells
     if (description && !date && !debit && !credit && !amount && !balance) {
       const last = previous?.tokens.at(-1)
-      if (!previous || !last || line[0].y - last.y > 2.1 * last.height ||
+      if (mapping?.wrap === false || cells.direction || cells.valueDate || cells.reference || !previous || !last || line[0].y - last.y > 2.1 * last.height ||
           line.some(t => datePattern.test(t.text) || validMoney(t.text))) {
         throw new PreviewError('Page ' + page + ' — Ambiguous continuation. Check the page break or layout.')
       }
@@ -112,6 +132,6 @@ export function reconstruct(tokens: Token[], page: number, remaining: number) {
     previous = { ...cells, tokens: line, page }
     rows.push(previous)
   }
-  if (!rows.length) fail('No selectable transaction rows. Choose a text PDF with a supported header on every page.')
+  if (!rows.length) fail('No transaction rows under this header. Check the mapping or select a text PDF.')
   return rows
 }
