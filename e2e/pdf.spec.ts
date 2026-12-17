@@ -26,7 +26,7 @@ async function fixture(second: 'scan' | 'valid' | 'header' | 'broken' | 'continu
     put('Market',150,387)
     put('-12',330,400)
     put(i && second === 'broken' ? '???' : '.50',354,400)
-    put('100.00',450,400)
+    put(i ? '87.50' : '100.00',450,400)
     put('Page ' + (i+1) + ' of 2',220,20)
   }
   return { name:'synthetic.pdf', mimeType:'application/pdf', buffer:Buffer.from(await doc.save()) }
@@ -69,14 +69,20 @@ test('offline private preview preserves reverse order, rotation, shifted columns
   await expect(page.getByRole('table')).toHaveCount(0)
 })
 
-test('no partial results on suspicious pages or invalid files', async ({page}) => {
+test('reject unreadable pages and explicitly flag recoverable rows', async ({page}) => {
   await page.goto('/#/private')
   const input = page.getByLabel('Choose PDF')
   await expect(input).toBeEnabled()
-  for (const variant of ['scan','header','broken','continuation'] as const) {
+  for (const variant of ['scan','header'] as const) {
     await input.setInputFiles(await fixture(variant))
     await expect(page.getByRole('alert')).toContainText('Page 2')
     await expect(page.getByRole('table')).toHaveCount(0)
+  }
+  for (const variant of ['broken','continuation'] as const) {
+    await input.setInputFiles(await fixture(variant))
+    await expect(page.getByText(/Incomplete statement/)).toBeVisible()
+    await expect(page.getByRole('heading',{name:/Page 2 · line/})).toBeVisible()
+    await expect(page.getByRole('table')).toContainText('02/10/2026')
   }
   await input.setInputFiles({name:'bad.pdf',mimeType:'application/pdf',buffer:Buffer.from('bad')})
   await expect(page.getByRole('alert')).toContainText('signature')

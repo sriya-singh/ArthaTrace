@@ -1,6 +1,6 @@
 import { format, isValid, parse } from 'date-fns'
 import { parsePaise } from '@/domain/money/parse'
-import { datePattern, labels, PreviewError, readLines, type Field, type Row, type Token } from './rows'
+import { datePattern, labels, PreviewError, readLines, type Field, type Fixes, type Row, type Token } from './rows'
 
 export type Pages = Token[][][]
 export type Layout = {
@@ -15,7 +15,7 @@ export type Layout = {
   invert: boolean
 }
 export type Saved = Layout & { id: string; name: string; version: number }
-export const formats = ['yyyy-MM-dd','dd/MM/yyyy','MM/dd/yyyy','dd-MM-yyyy','MM-dd-yyyy','dd.MM.yyyy','dd-MMM-yyyy','dd/MM/yy','dd-MM-yy','yyyy/MM/dd']
+export const formats = ['yyyy-MM-dd','dd/MM/yyyy','MM/dd/yyyy','dd-MM-yyyy','MM-dd-yyyy','dd.MM.yyyy','dd-MMM-yyyy','dd/MM/yy','dd-MM-yy','yyyy/MM/dd','dd.MM.yy','dd-MMM-yy','d/M/yyyy','d-M-yyyy']
 export const names: Record<Field,string> = {
   ignore:'Ignore', date:'Posting date', description:'Description', amount:'Amount', debit:'Debit',
   credit:'Credit', direction:'Direction', balance:'Balance', valueDate:'Value date', reference:'Reference',
@@ -29,7 +29,7 @@ function guess(text: string): Field {
   }
   if (/^(dr cr|cr dr|type|direction)$/.test(key)) return 'direction'
   if (key === 'value date') return 'valueDate'
-  if (/^(ref no|transaction reference|reference)$/.test(key)) return 'reference'
+  if (/^(chq no|cheque no|ref no|transaction reference|reference)$/.test(key)) return 'reference'
   return 'ignore'
 }
 
@@ -89,29 +89,46 @@ function signed(row: Row, layout: Layout) {
   return amount(row.amount) * (layout.invert ? -1 : 1)
 }
 
-export function preview(pages: Pages, layout: Layout, limit: number) {
+export function preview(pages: Pages, layout: Layout, limit: number, fixes: Fixes = {}) {
   const rows: Row[] = []
   const issues: string[] = []
+  const metadata: string[] = []
+  const review: Row[] = []
   const problem = validate(layout)
-  if (problem) return {rows, issues:[problem], error:''}
+  if (problem) return {metadata, review, rows, issues:[problem], error:''}
   try {
     for (const [index, lines] of pages.entries()) {
       const head = lines.find(line => matches(layout,line))
       const shift = head ? head[0].x - layout.positions[0] : 0
       const columns = layout.fields.map((role,i) => ({role,right:(layout.cuts[i] ?? Infinity)+shift}))
       rows.push(...readLines(lines,index+1,limit-rows.length,{
-        columns, isHeader: line => matches(layout,line), wrap:layout.wrap, skip:layout.skip,
+        columns, fixes, metadata, isHeader: line => matches(layout,line), wrap:layout.wrap, skip:layout.skip,
       }))
     }
   } catch (e) {
-    return {rows:[] as Row[], issues, error:e instanceof PreviewError ? e.message : 'Review the header and column boundaries.'}
+    return {metadata, review, rows:[] as Row[], issues, error:e instanceof PreviewError ? e.message : 'Review the header and column boundaries.'}
   }
   if (layout.reverse) rows.reverse()
   if (!layout.date) issues.push('Choose a date format to normalize dates.')
   let prior: number | undefined
   let last = ''
-  for (const [i,row] of rows.entries()) {
-    const flag = (message:string) => issues.push('Page '+row.page+' · row '+(i+1)+' — '+message+' · '+[row.date,row.description,row.debit,row.credit,row.amount,row.direction,row.balance].filter(Boolean).join(' · '))
+  for (const row of rows) {
+    const raw = {...row}
+    const flag = (message:string) => {
+      if (review.at(-1) === raw) {
+        raw.issue += " · " + message
+        issues[issues.length-1] += " · " + message
+        return
+      }
+      raw.issue = message
+      review.push(raw)
+      issues.push("Page "+row.page+" · line "+row.line+" — "+message)
+    }
+    if (row.issue) {
+      flag(row.issue)
+      prior = undefined
+      continue
+    }
     try {
       if (layout.date) {
         row.date = iso(row.date,layout.date)
@@ -130,5 +147,6 @@ export function preview(pages: Pages, layout: Layout, limit: number) {
       prior = undefined
     }
   }
-  return {rows, issues, error:''}
+  const flagged = new Set(review.map(row => row.page+':'+row.line))
+  return {metadata, review, rows:rows.filter(row => !flagged.has(row.page+':'+row.line)), issues, error:''}
 }

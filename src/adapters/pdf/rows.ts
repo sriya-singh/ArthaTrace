@@ -10,12 +10,14 @@ export type Token = {
 const roles = ['date', 'description', 'debit', 'credit', 'amount', 'balance'] as const
 type Role = typeof roles[number]
 export type Field = Role | 'ignore' | 'direction' | 'valueDate' | 'reference'
-type Cells = Record<Role, string> & Partial<Record<Field, string>>
+export type Cells = Record<Role, string> & Partial<Record<Field, string>>
 export type Columns = {role: Field; right: number}[]
-export type Row = Cells & { net?: string; page: number; tokens: Token[] }
+export type Fix = {kind: "edit"; cells: Cells} | {kind: "merge" | "metadata"}
+export type Fixes = Record<string, Fix>
+export type Row = Cells & { line: number; issue?: string; canMerge?: boolean; net?: string; page: number; tokens: Token[] }
 
 export const labels: Record<Role, string[]> = {
-  date: ['date','transaction date','txn date','posting date'],
+  date: ['date','tran date','transaction date','txn date','posting date'],
   description: ['description','narration','particulars','transaction details'],
   debit: ['debit','withdrawal','debit amount'],
   credit: ['credit','deposit','credit amount'],
@@ -59,14 +61,16 @@ export function reconstruct(tokens: Token[], page: number, remaining: number) {
 }
 
 export function readLines(lines: Token[][], page: number, remaining: number,
-  mapping?: { columns: Columns; isHeader: (line: Token[]) => boolean; wrap: boolean; skip: number }) {
+  mapping?: { columns: Columns; isHeader: (line: Token[]) => boolean; wrap: boolean; skip: number; fixes?: Fixes; metadata?: string[] }) {
   const rows: Row[] = []
   let columns: Columns | undefined
   let skip = 0
   let previous: Row | undefined
   let finished = false
   const fail = (why: string): never => { throw new PreviewError('Page ' + page + ' — ' + why) }
-  for (const line of lines) {
+  for (const [index,line] of lines.entries()) {
+    const key = page + ":" + (index+1)
+    const fix = mapping?.fixes?.[key]
     const transaction = line.some(t => datePattern.test(t.text)) && line.some(t => validMoney(t.text))
     if (skip > 0) {
       if (transaction) fail("Header height would hide a transaction.")
@@ -93,7 +97,12 @@ export function readLines(lines: Token[][], page: number, remaining: number,
       finished = true
       continue
     }
-    if (finished) fail('Unexpected text after the footer. Check the page.')
+    if (fix?.kind === "metadata" || /^(opening|closing)( balance)?\s+₹?[-+,\d.]+(\s*(cr|dr))?$/i.test(text)) {
+      mapping?.metadata?.push(key)
+      previous = undefined
+      continue
+    }
+    let issue = finished ? "Unexpected line after footer" : ""
     const cells: Cells = {date:'',description:'',debit:'',credit:'',amount:'',balance:''}
     const ends: Partial<Record<Field, number>> = {}
     for (const token of line) {
@@ -102,7 +111,7 @@ export function readLines(lines: Token[][], page: number, remaining: number,
       cells[role] ??= ''
       const end = ends[role]
       if (role !== 'description' && end !== undefined && token.x - end > .02) {
-        fail('Separated values in one column. Check the column layout.')
+        issue = 'Separated values in one column. Check the column layout.'
       }
       ends[role] = token.x + token.width
       cells[role] += (role === 'description' && cells[role] ? ' ' : '') + token.text
@@ -111,25 +120,34 @@ export function readLines(lines: Token[][], page: number, remaining: number,
     for (const role of ['debit','credit','amount','balance'] as const) {
       cells[role] = cells[role].replace(/(\d)\s*([.,])\s*(?=\d)/g, '$1$2')
     }
-    if (cells.debit === '-') cells.debit = ''
-    if (cells.credit === '-') cells.credit = ''
+    if (fix?.kind === 'edit') {
+      Object.assign(cells,fix.cells)
+      issue = ''
+    }
+    for (const field of ['debit','credit'] as const) {
+      if (/^[-–—]+$/.test(cells[field])) cells[field] = ''
+    }
     const {date, description, debit, credit, amount, balance} = cells
-    if (description && !date && !debit && !credit && !amount && !balance) {
-      const last = previous?.tokens.at(-1)
-      if (mapping?.wrap === false || cells.direction || cells.valueDate || cells.reference || !previous || !last || line[0].y - last.y > 2.1 * last.height ||
-          line.some(t => datePattern.test(t.text) || validMoney(t.text))) {
-        throw new PreviewError('Page ' + page + ' — Ambiguous continuation. Check the page break or layout.')
-      }
+    const last = previous?.tokens.at(-1)
+    const canMerge = !!(description && !date && !debit && !credit && !amount && !balance &&
+      !cells.direction && !cells.valueDate && !cells.reference && previous && !previous.issue &&
+      !line.some(t => datePattern.test(t.text) || validMoney(t.text)))
+    if (canMerge && previous && last && !issue && (fix?.kind === 'merge' ||
+        (!fix && mapping?.wrap !== false && line[0].y - last.y <= 2.1 * last.height))) {
       previous.description += ' ' + description
       previous.tokens.push(...line)
       continue
     }
-    if (!datePattern.test(date) || !description || !(amount || debit || credit) ||
-        [amount, debit, credit, balance].some(value => value && !validMoney(value))) {
-      fail('Unrecognized transaction line. Check the date, amount and column spacing.')
+    if (!date && description && !debit && !credit && !amount && !balance) issue ||= 'Ambiguous continuation'
+    if (!datePattern.test(date)) issue ||= date ? 'Invalid posting date' : 'Missing posting date'
+    if (!description) issue ||= 'Missing description'
+    if (!(amount || debit || credit)) issue ||= 'Missing amount'
+    for (const field of ['debit','credit','amount','balance'] as const) {
+      if (cells[field] && !validMoney(cells[field])) issue ||= 'Invalid ' + field
     }
+    if (issue && !mapping) fail('Unrecognized transaction line. ' + issue)
     if (rows.length >= remaining) throw new PreviewError('Row limit exceeded. Choose a shorter statement.')
-    previous = { ...cells, tokens: line, page }
+    previous = { ...cells, tokens: [...line], page, line:index+1, issue, canMerge }
     rows.push(previous)
   }
   if (!rows.length) fail('No transaction rows under this header. Check the mapping or select a text PDF.')

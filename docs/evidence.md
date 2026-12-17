@@ -54,3 +54,11 @@ Feedback — A transaction appeared before a recognized header. Request — Allo
 Changed PDF adapters, session state, both workspace views, import editor and results, styles, README, decisions, tests/mapping.test.ts and e2e/mapping.spec.ts. Synthetic unfamiliar headings and a direction column exercised mapping, explicit updates, reuse across months, changed order, invalid dates and deletion. Added guards for overlapping columns, incompatible roles, header height, order and running balances.
 
 Local lint, typecheck, 25 Vitest checks, production build and 10 Chromium tests passed. Vite warned about the main chunk at approximately 890 kB minified. Session-only templates, positioned text without original graphics and repeated header requirements remain limitations. Actual bank compatibility is unverified. F4 full reconciliation and ledger commit remain pending.
+
+## 2026-12-18 · F2/F3 · Feedback, Build, Test, Document
+
+Feedback — A single unrecognized line prevented saving a seven-column layout. Request — Separate layout saving from review and allow corrections. Model and effort unavailable. Used Codex to trace the save guard and generate a fictional seven-column PDF for the production browser journey. No personal statement was used.
+
+Changes — PDF rows and mapping adapters, Mapping, Review, Results, styles, tests/mapping.test.ts, e2e mapping and PDF tests, README and decisions. Added aliases, placeholders, review queue, original text, edit, merge, confirmed metadata exclusion, undo and save blocker guidance.
+
+A unit test caught a second diagnostic being dropped. Combined issues per line. Chromium exposed ambiguous debit label matching. Separated the review selector label and targeted the textbox. Final local lint, typecheck, 27 Vitest checks, build and 11 Chromium tests passed. Confirmed save with an invalid debit, correction, undo and reuse without carrying the correction to the next file. Vite warned about a 894 kB main chunk. Session-only formats and temporary corrections, no real-bank compatibility claim. No F4 work.

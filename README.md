@@ -36,6 +36,14 @@ Choose **Edit mapping** or use the editor that opens when recognition fails. Pic
 
 Review the normalized table and any flagged rows. Enter a generic name and choose **Save this format**. Choose another PDF in the same session to reuse it. Edit and confirm an update to increment its version, or delete it. Multiple matching formats require manual selection. Session formats disappear on reset, lock, navigation away or reload. No account identifier is needed.
 
+## Review transaction lines
+
+A valid header, field mapping, date convention and unique name can be saved while individual lines need review. Check the message beside Save this format for remaining blockers. Only the layout is reused.
+
+The preview separates readable rows from the review queue. Choose a page and line under Review line, compare the original PDF text with the extracted fields, and apply a correction. Use the selected source date format. For description-only continuations, merge with the preceding transaction when appropriate. Confirm Mark as metadata only for non-transaction text. Undo correction restores the extracted source. Review balance warnings again after edits.
+
+Corrections are temporary and specific to this preview. Changing the mapping prompts before dropping them. Discarding, replacing the file, changing accounts or ending the session clears them. An incomplete preview cannot establish totals. Unreadable pages and structural failures still block extraction.
+
 ## Scope and next step
 
 F2 and F3 provide a read-only preview with editable column mapping. Under Private Session, wait for the file picker and choose a downloaded synthetic sample. Extraction runs locally. Account changes, navigation, lock or Discard preview remove the preview. Downloaded files remain on disk. Never add real statements to this repository.

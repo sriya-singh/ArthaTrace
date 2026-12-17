@@ -1,3 +1,5 @@
+import { Review } from './Review'
+import type { Fixes } from '@/adapters/pdf/rows'
 import { useMemo, useState } from 'react'
 import { useStore } from 'zustand'
 import type { createSession } from '@/app/session'
@@ -23,20 +25,33 @@ export function Mapping({pages,store}: {pages: Pages; store: ReturnType<typeof c
   const [dirty,mark] = useState(false)
   const [page,setPage] = useState(0)
   const current = saved.find(s => s.id === selected)
-  const result = useMemo(() => preview(pages,draft,limits.rows),[pages,draft])
+  const [fixes,setFixes] = useState<Fixes>({})
+  const result = useMemo(() => preview(pages,draft,limits.rows,fixes),[pages,draft,fixes])
   const problem = result.error || result.issues.length > 0
   const unique = name.trim() && !saved.some(s => s.name.toLowerCase() === name.trim().toLowerCase() && s.id !== selected)
   const safeHeader = draft.headers.every(h => !/\d/.test(h)) && draft.headers.some(Boolean)
+  const blocked = result.error || (!draft.date && "Choose a date format.") ||
+    (!safeHeader && "Select a header without numbers.") ||
+    (!name.trim() && "Enter a format name.") || (!unique && "Choose a unique format name.") ||
+    (!result.rows.length && !result.review.length && result.issues[0])
   const lines = pages[page]
   const head = lines.find(line => matches(draft,line))
   const shift = head ? head[0].x - draft.positions[0] : 0
+  function resetCorrections() {
+    if (!Object.keys(fixes).length) return true
+    if (!window.confirm("Changing the mapping will clear statement corrections. Continue?")) return false
+    setFixes({})
+    return true
+  }
   function change(patch: Partial<Layout>) {
+    if (!resetCorrections()) return
     setDraft({...draft,...patch})
     mark(true)
     edit(true)
   }
   function choose(id: string) {
     const format = saved.find(s => s.id === id)
+    if (format && !resetCorrections()) return
     select(id)
     setName(format?.name ?? '')
     if (format) setDraft(format)
@@ -44,7 +59,7 @@ export function Mapping({pages,store}: {pages: Pages; store: ReturnType<typeof c
     edit(true)
   }
   function save() {
-    if (problem || !safeHeader || !unique) return
+    if (blocked) return
     if (current && !window.confirm('Replace the selected format with a new version?')) return
     const next = {...draft,id:current?.id ?? crypto.randomUUID(),name:name.trim(),version:(current?.version ?? 0)+1}
     store.getState().setFormats([...saved.filter(s => s.id !== next.id),next])
@@ -53,13 +68,15 @@ export function Mapping({pages,store}: {pages: Pages; store: ReturnType<typeof c
     edit(false)
   }
   return <div className="mapping">
-    <p role="status">{problem ? 'Review mapping before using these rows.' :
+    <p role="status">{problem ? (result.review.length ? 'Review the flagged lines below. Valid rows remain visible.' : 'Review mapping before using these rows.') :
       current && !dirty ? 'Using '+current.name+' · v'+current.version :
       start.review && !dirty ? 'No unique saved match. Review the suggested columns.' : 'Check the preview against your statement.'}</p>
     {result.error && <p role="alert">{result.error}</p>}
-    {result.issues.length > 0 && <div className="issues" role="region" aria-label="Mapping issues" tabIndex={0}>
-      {result.issues.map((issue,i) => <p key={i}>{issue}</p>)}
-    </div>}
+    {result.issues.length > result.review.length && <p role="alert">{result.issues[0]}</p>}
+    {(result.rows.length + result.review.length > 0) && <p role="status">
+      {result.rows.length} preview rows · {result.review.length} require review · {result.metadata.length} metadata lines
+      {result.review.length > 0 && " · Incomplete statement"}
+    </p>}
     {!problem && <button onClick={() => edit(!editing)}>{editing ? 'Hide mapping' : 'Edit mapping'}</button>}
     {(editing || problem) && <>
       <div className="mapping-grid">
@@ -129,7 +146,14 @@ export function Mapping({pages,store}: {pages: Pages; store: ReturnType<typeof c
           <label><input type="checkbox" checked={draft.invert} onChange={e => change({invert:e.target.checked})}/> Positive means debit</label>}
       </div>
     </>}
-    {result.rows.length > 0 && <Results key={JSON.stringify(draft)} rows={result.rows}/>}
+    <Review key={JSON.stringify(draft)} pages={pages} layout={draft} rows={result.review}
+      fixes={fixes} metadata={result.metadata} apply={(key,fix) => {
+        const next = {...fixes}
+        if (fix) next[key] = fix
+        else delete next[key]
+        setFixes(next)
+      }}/>
+    {result.rows.length > 0 && <Results key={JSON.stringify(draft)+result.rows.length} rows={result.rows} pageCount={pages.length}/>}
     <h2>Session formats</h2>
     <p>Formats expire when this session ends. Use a generic name without personal details.</p>
     <div className="options">
@@ -138,14 +162,15 @@ export function Mapping({pages,store}: {pages: Pages; store: ReturnType<typeof c
         {saved.map(s => <option key={s.id} value={s.id}>{s.name} · v{s.version}</option>)}
       </select></label>
       <label>Format name<input autoComplete="off" value={name} maxLength={48} onChange={e => setName(e.target.value)}/></label>
-      <button disabled={!!problem || !unique || !safeHeader} onClick={save}>{current ? 'Update format' : 'Save this format'}</button>
+      <button disabled={!!blocked} aria-describedby="save-info" onClick={save}>{current ? 'Update format' : 'Save this format'}</button>
       {current && <button onClick={() => {
         if (!window.confirm('Delete this session format?')) return
         store.getState().setFormats(saved.filter(s => s.id !== selected))
         choose('')
       }}>Delete format</button>}
     </div>
-    {!safeHeader && <p>Choose a text header without numbers to save a format.</p>}
-    {name.trim() && !unique && <p>Choose a unique format name.</p>}
+    {current && !dirty && <p>Saved in this session · {current.name} · v{current.version}</p>}
+    <p id="save-info" role="status">{blocked || "Valid mapping. Saving stores only the layout, never transactions or corrections."}</p>
+
   </div>
 }

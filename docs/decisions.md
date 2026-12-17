@@ -29,3 +29,9 @@
 - Store session layouts in the ephemeral Zustand store. Save header labels, horizontal positions, boundaries, bindings and conventions. No example transactions or account IDs are needed. Require explicit updates and bump the version. Reset and lock drop layouts.
 - Try a unique header and geometry match before generic field suggestions. Ambiguous dates require a format. Validate parsed calendar dates, direction, order and adjacent running balances before saving. Reject a header selection that consumes detected payments.
 - Require repeating headers with stable geometry. Layouts with missing headers, single fused text items spanning several fields, unexpected footers or custom encodings may remain unreadable. Indistinguishable day/month permutations cannot be detected from values alone. Review the date setting before relying on the preview.
+
+## 2026-12-18 · F2/F3 review refinement
+
+- Supersedes the F3 requirement that every transaction must validate to save a format. Retain structural, header, date selection and naming checks. Always revalidate rows on reuse. A saved layout says nothing about reconciliation.
+- Identify review items by page and one-based extracted text line. Replay statement-only corrections from the immutable source on every preview. Keep original text available and confirm metadata exclusions. Allow manual description merges only for suitable continuation lines on the same page.
+- Distinguish recoverable lines from missing text, missing page headers, unsafe header height and document limits. Never publish an apparently complete ledger from partial extraction. F4 must gate commitment on resolution and reconciliation.

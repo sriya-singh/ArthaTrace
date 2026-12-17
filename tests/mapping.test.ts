@@ -33,3 +33,24 @@ test('invalid calendar dates cannot be accepted', () => {
   const invalid = [head,line(.2,'2026-02-29','Test','20','-','30')]
   expect(preview([invalid],layout,10).issues.join()).toMatch(/date format/)
 })
+
+test('review preserves source tokens and fixes are reversible across repeated previews', () => {
+  const lines = [head,page[1],line(.28,'','','bad','--','280'),page[2]]
+  const before = preview([lines],layout,10)
+  expect(before.rows).toHaveLength(2)
+  expect(before.review[0]).toMatchObject({line:3,page:1,issue:'Missing posting date'})
+  const fixed = preview([lines],layout,10,{'1:3':{kind:'metadata'}})
+  expect(fixed.metadata).toEqual(['1:3'])
+  expect(fixed.review).toHaveLength(0)
+  expect(preview([lines],layout,10)).toEqual(before)
+})
+
+test('only orphan descriptions can be explicitly merged into an adjacent payment', () => {
+  const lines = [head,page[1], [{...page[1][1],text:'Payroll',y:.25}],page[2]]
+  const off = {...layout,wrap:false}
+  expect(preview([lines],off,10).review[0].canMerge).toBe(true)
+  const merged = preview([lines],off,10,{'1:3':{kind:'merge'}})
+  expect(merged.rows[0].description).toBe('Test Payroll')
+  expect(merged.rows[0].tokens).toHaveLength(6)
+  expect(preview([page],off,10,{'1:3':{kind:'merge'}}).rows).toHaveLength(2)
+})
