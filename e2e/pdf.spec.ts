@@ -81,7 +81,8 @@ test('reject unreadable pages and explicitly flag recoverable rows', async ({pag
   for (const variant of ['broken','continuation'] as const) {
     await input.setInputFiles(await fixture(variant))
     await expect(page.getByText(/Incomplete statement/)).toBeVisible()
-    await expect(page.getByRole('heading',{name:/Page 2 · line/})).toBeVisible()
+    await page.getByText(/Excluded lines/).click()
+    await expect(page.getByText(/Page 2 · line/).first()).toBeVisible()
     await expect(page.getByRole('table')).toContainText('02/10/2026')
   }
   await input.setInputFiles({name:'bad.pdf',mimeType:'application/pdf',buffer:Buffer.from('bad')})

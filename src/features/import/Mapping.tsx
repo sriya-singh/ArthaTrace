@@ -1,11 +1,9 @@
+import { formats, layoutFor, matches, names, preview, suggest, type Layout, type Pages, type Saved } from '@/adapters/pdf/mapping'
 import { settingsOnly, updateDevice, type DeviceFormat } from '@/adapters/storage/formats'
-import { Review } from './Review'
-import type { Fixes } from '@/adapters/pdf/rows'
 import { useMemo, useState } from 'react'
 import { useStore } from 'zustand'
 import type { createSession } from '@/app/session'
 import { limits } from '@/adapters/pdf/extract'
-import { formats, layoutFor, matches, names, preview, suggest, type Layout, type Pages, type Saved } from '@/adapters/pdf/mapping'
 import type { Field } from '@/adapters/pdf/rows'
 import { Results } from './Results'
 
@@ -29,8 +27,7 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
   const [dirty,mark] = useState(false)
   const [page,setPage] = useState(0)
   const current = saved.find(s => s.id === selected)
-  const [fixes,setFixes] = useState<Fixes>({})
-  const result = useMemo(() => preview(pages,draft,limits.rows,fixes),[pages,draft,fixes])
+  const result = useMemo(() => preview(pages,draft,limits.rows),[pages,draft])
   const problem = result.error || result.issues.length > 0
   const unique = name.trim() && ![...saved,...devices].some(s => s.name.toLowerCase() === name.trim().toLowerCase() && s.id !== selected)
   const safeHeader = draft.headers.every(h => !/\d/.test(h)) && draft.headers.some(Boolean)
@@ -41,21 +38,13 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
   const lines = pages[page]
   const head = lines.find(line => matches(draft,line))
   const shift = head ? head[0].x - draft.positions[0] : 0
-  function resetCorrections() {
-    if (!Object.keys(fixes).length) return true
-    if (!window.confirm("Changing the mapping will clear statement corrections. Continue?")) return false
-    setFixes({})
-    return true
-  }
   function change(patch: Partial<Layout>) {
-    if (!resetCorrections()) return
     setDraft({...draft,...patch})
     mark(true)
     edit(true)
   }
   function choose(id: string) {
     const format = saved.find(s => s.id === id)
-    if (format && !resetCorrections()) return
     setRemember(!!format?.device)
     setFailure(false)
     select(id)
@@ -94,7 +83,7 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
     } finally { setBusy(false) }
   }
   return <div className="mapping">
-    <p role="status">{problem ? (result.review.length ? 'Review the flagged lines below. Valid rows remain visible.' : 'Review mapping before using these rows.') :
+    <p role="status">{problem ? (result.review.length ? 'Some lines were excluded. Check the mapping and description alignment.' : 'Review mapping before using these rows.') :
       current && !dirty ? 'Using '+current.name+' · v'+current.version :
       start.review && !dirty ? 'No unique saved match. Review the suggested columns.' : 'Check the preview against your statement.'}</p>
     {result.error && <p role="alert">{result.error}</p>}
@@ -103,6 +92,10 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
       {result.rows.length} preview rows · {result.review.length} require review · {result.metadata.length} metadata lines
       {result.review.length > 0 && " · Incomplete statement"}
     </p>}
+    {result.review.length > 0 && <details className="issues">
+      <summary>Excluded lines ({result.review.length})</summary>
+      {result.review.map(row => <p key={row.page+"-"+row.line}>Page {row.page} · line {row.line} — {row.issue}</p>)}
+    </details>}
     {!problem && <button onClick={() => edit(!editing)}>{editing ? 'Hide mapping' : 'Edit mapping'}</button>}
     {(editing || problem) && <>
       <div className="mapping-grid">
@@ -182,13 +175,6 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
           <label><input type="checkbox" checked={draft.invert} onChange={e => change({invert:e.target.checked})}/> Positive means debit</label>}
       </div>
     </>}
-    <Review key={JSON.stringify(draft)} pages={pages} layout={draft} rows={result.review}
-      fixes={fixes} metadata={result.metadata} apply={(key,fix) => {
-        const next = {...fixes}
-        if (fix) next[key] = fix
-        else delete next[key]
-        setFixes(next)
-      }}/>
     {result.rows.length > 0 && <Results key={JSON.stringify(draft)+result.rows.length} rows={result.rows} pageCount={pages.length}/>}
     <h2>Statement formats</h2>
     <fieldset disabled={busy}>
@@ -208,7 +194,7 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
     </fieldset>
     {failure && <p role="alert">Could not change the format. Check browser storage or reload to see changes made in another tab.</p>}
     {current && !dirty && <p>Saved {current.device ? "on this device" : "in this session"} · {current.name} · v{current.version}</p>}
-    <p id="save-info" role="status">{blocked || "Valid mapping. Saving stores only the layout, never transactions or corrections."}</p>
+    <p id="save-info" role="status">{blocked || "Valid mapping. Saving stores only the layout, never transactions."}</p>
 
   </div>
 }

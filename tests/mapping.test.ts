@@ -104,3 +104,22 @@ test('split words, mixed references and explicit alignment apply to the full sta
   expect(preview([[head,first,mixed]],layout,10).rows[0].description).toBe('SUP Outlet 42')
   expect(preview([[head,first,[mixed[1]]]],layout,10).review).toHaveLength(1)
 })
+
+test('page breaks join description fragments in source order and preserve page evidence', () => {
+  const bottom = page[1].map(t => ({...t,y:.92}))
+  const top = (text:string,y:number) => [{...bottom[1],text,y,page:2}]
+  const pages = [[head,bottom],[top('South',.06),top('Branch',.09),page[2]]]
+  const result = preview(pages,layout,10)
+  expect(result.rows.map(r => r.description)).toEqual(['Test South Branch','Train'])
+  expect(result.rows[0].tokens.at(-1)?.page).toBe(2)
+  expect(preview(pages,{...layout,wrap:false},10).review).toHaveLength(2)
+  for (const text of ['100.00','2026-11-02']) {
+    expect(preview([[head,bottom],[top(text,.06),page[2]]],layout,10).review).toHaveLength(1)
+  }
+})
+
+test('last-line alignment moves trailing description to the next dated payment', () => {
+  const part = [{...page[1][1],text:'Metro',y:.95}]
+  const result = preview([[head,page[1],part],[page[2]]],{...layout,alignment:'last'},10)
+  expect(result.rows.map(r=>r.description)).toEqual(['Test','Metro Train'])
+})

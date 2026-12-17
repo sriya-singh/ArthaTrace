@@ -61,12 +61,6 @@ th { text-transform: capitalize; background: #edf4ec; }
 .sheet { max-height: 320px; overflow: auto; border: 1px solid #d6dfd4; margin-top: 12px; }
 .sheet svg { min-width: 700px; width: 100%; font-family: monospace; }
 .issues { overflow-wrap: anywhere; }
-.row-review { padding: 18px; border: 1px solid #c48c37; border-radius: 12px; background: #fff9ee; margin: 16px 0; }
-.row-review h3 { font-weight: 700; }
-.row-review blockquote, .mapping details { overflow-wrap: anywhere; margin: 14px 0; }
-.row-review input { background: white; }
-.review-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.mapping .review-actions .action:not(:disabled):hover { background: #083d30; }
 .mapping summary { cursor: pointer; font-weight: 600; }
 .mapping fieldset { min-width: 0; }
 .mapping fieldset > label { display: inline-flex; gap: 8px; align-items: center; padding: 12px 18px 4px 0; cursor: pointer; }

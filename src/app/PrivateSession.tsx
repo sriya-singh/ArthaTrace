@@ -53,7 +53,7 @@ export function PrivateSession() {
     <section>
       <small>Private session · This tab only</small>
       <h1>Your accounts</h1>
-      <p>Leaving this page, refreshing, locking or staying inactive for 10 minutes clears this session. Only formats you choose to remember survive. Accounts, PDFs and corrections stay temporary.</p>
+      <p>Leaving this page, refreshing, locking or staying inactive for 10 minutes clears this session. Only formats you choose to remember survive. Accounts and PDFs stay temporary.</p>
       <button className="action" onClick={() => { setAlias(''); lock() }}><LockKeyhole size={18}/> Lock and end session</button>
     </section>
     <aside>

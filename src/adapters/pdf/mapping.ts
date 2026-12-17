@@ -1,6 +1,6 @@
 import { format, isValid, parse } from 'date-fns'
 import { parsePaise } from '@/domain/money/parse'
-import { datePattern, labels, PreviewError, readLines, type Alignment, type Field, type Fixes, type Row, type Token } from './rows'
+import { datePattern, labels, joinPageBreak, PreviewError, readLines, type Alignment, type Field, type Fixes, type Row, type Token } from './rows'
 
 export type Pages = Token[][][]
 export type Layout = {
@@ -138,7 +138,7 @@ export function preview(pages: Pages, layout: Layout, limit: number, fixes: Fixe
       }
       const shift = head ? head[0].x - layout.positions[0] : 0
       const columns = layout.fields.map((role,i) => ({role,right:(layout.cuts[i] ?? Infinity)+shift}))
-      rows.push(...readLines(lines,index+1,limit-rows.length,{
+      const batch = readLines(lines,index+1,limit-rows.length,{
         columns, fixes, metadata, isHeader: line => matches(layout,line), wrap:layout.wrap, alignment:layout.alignment, compact:layout.compact,
         carry: index > 0 && !head,
         skip: (line,next) => {
@@ -146,7 +146,9 @@ export function preview(pages: Pages, layout: Layout, limit: number, fixes: Fixe
           if (layout.skip === 1 && /^(init|init br)$/.test(layout.headers.at(-1) ?? "")) return 0
           return layout.skip
         },
-      }))
+      })
+      if (layout.wrap && index > 0) joinPageBreak(rows,batch,layout.alignment,layout.compact)
+      rows.push(...batch)
     }
   } catch (e) {
     return {metadata, review, rows:[] as Row[], issues, error:e instanceof PreviewError ? e.message : 'Review the header and column boundaries.'}

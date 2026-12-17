@@ -54,3 +54,7 @@ Project an explicit field list into a strict schema. Use a SHA-256 digest of the
 ## 2026-12-18 · Wrapped Particulars
 
 Group contiguous description-only lines before validation. Use dated payment anchors, column alignment and gaps up to 2.8 text heights. Prefer the largest gap between adjacent payments, defaulting to first-line dates on ties. Offer first, middle and last alignment and optional no-space joining for the entire layout. Do not silently merge across pages or include standalone amounts and dates. Keep source tokens and original payment line numbers. Existing stored templates default to automatic spacing with spaces.
+
+## 2026-12-18 · Cross-page Particulars and simplified preview
+
+User requested removal of statement corrections. Remove the form and keep a collapsed exclusion summary. Retain incomplete status. Group only description-column text at adjacent page boundaries before reversing rows. Preserve token page numbers. Automatic mode uses the bottom and top 30% of successive pages. Explicit first/last alignment supports wider margins. These are heuristics, and uncertain middle-aligned splits and independent numeric lines can remain excluded. No new stored fields.

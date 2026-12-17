@@ -80,3 +80,7 @@ The initial storage test used unavailable Playwright type fields, so it now read
 ## 2026-12-18 · F2/F3 wrapped Particulars feedback
 
 Reported truncated names and impractical row-by-row correction. Used Codex to inspect grouping, implement layout-wide preferences in PDF and template adapters and mapping UI, and exercise synthetic lines and browser previews. Model and effort unavailable. A numeric suffix fixture initially placed the token center in the debit column. Corrected its synthetic width and retained a standalone-number rejection test. Verified wrapping around dates and three-line names on a headerless second page. Lint, typecheck, 32 Vitest tests, build and 14 Chromium tests passed. Main bundle size warning persists. Ambiguous cross-page text still needs review. No personal PDF was inspected.
+
+## 2026-12-18 · F2/F3 feedback · Page breaks
+
+User reported ambiguous multi-line Particulars and requested removal of statement corrections. Codex inspected the page-local grouping logic and added cross-page source-preserving joins, removed the correction UI and updated the mapping and PDF tests. Model and effort unavailable. Typecheck caught an accidentally removed import during cleanup. Restored it and verified lint, typecheck, 34 Vitest tests, build and 14 Chromium tests. Synthetic coverage includes forward/backward joining, dates and amounts, disabled wrapping and a headerless page. Main bundle warning persists. Actual statement not inspected. Layout assumptions can still misassign names.

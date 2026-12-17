@@ -14,7 +14,7 @@ export type Cells = Record<Role, string> & Partial<Record<Field, string>>
 export type Columns = {role: Field; right: number}[]
 export type Fix = {kind: "edit"; cells: Cells} | {kind: "merge" | "metadata"}
 export type Fixes = Record<string, Fix>
-export type Row = Cells & { line: number; issue?: string; canMerge?: boolean; net?: string; page: number; tokens: Token[] }
+export type Row = Cells & { line: number; issue?: string; fragment?: boolean; canMerge?: boolean; net?: string; page: number; tokens: Token[] }
 
 export const labels: Record<Role, string[]> = {
   date: ['date','tran date','transaction date','txn date','posting date'],
@@ -233,9 +233,60 @@ export function readLines(lines: Token[][], page: number, remaining: number, map
     }
     if (issue && !mapping) fail('Unrecognized transaction line. ' + issue)
     if (rows.length >= remaining) throw new PreviewError('Row limit exceeded. Choose a shorter statement.')
-    previous = { ...cells, tokens: sources.flatMap(i => lines[i]), page, line:index+1, issue, canMerge }
+    const fragment = issue === 'Ambiguous continuation' && !fix && descriptionOnly(line) &&
+      line.every(t => columns?.find(c => t.x + t.width/2 < c.right)?.role === 'description')
+    previous = { ...cells, fragment, tokens: sources.flatMap(i => lines[i]), page, line:index+1, issue, canMerge }
     rows.push(previous)
   }
   if (!rows.length) fail('No transaction rows under this header. Check the mapping or select a text PDF.')
   return rows
+}
+
+// Operate in source order, before date reversal. Never carry a date or money
+// field over the break. Keep each token's original page for source evidence.
+export function joinPageBreak(previous: Row[], next: Row[], alignment: Alignment = 'auto', compact = false) {
+  const separator = compact ? '' : ' '
+  const adjacent = (a: Row,b: Row) => {
+    const end = a.tokens.at(-1)!
+    const start = b.tokens[0]
+    return b.line === a.line+1 && start.y-end.y <= 2.8*Math.max(end.height,start.height)
+  }
+  const anchor = (r?:Row) => r && (!r.issue || r.issue === 'Missing description') &&
+    datePattern.test(r.date) && !!(r.debit || r.credit || r.amount)
+  const last = previous.at(-1)
+  const first = next[0]
+  if (!last || !first || first.page !== last.page+1) return
+  const nearBreak = last.tokens.at(-1)!.y >= .70 && first.tokens[0].y <= .30
+  if (alignment === 'last' && last.fragment && (anchor(first) || first.fragment)) {
+    let start = previous.length-1
+    while (previous[start-1]?.fragment && adjacent(previous[start-1],previous[start])) start--
+    let end = 0
+    while (next[end]?.fragment && next[end+1] && adjacent(next[end],next[end+1])) end++
+    const target = next[end]
+    if (!anchor(target)) return
+    const parts = [...previous.splice(start),...next.splice(0,end)]
+    target.description = [...parts.map(r => r.description),target.description].filter(Boolean).join(separator)
+    target.tokens = [...parts.flatMap(r => r.tokens),...target.tokens]
+    target.issue = undefined
+    return
+  }
+  if (!first.fragment) return
+  let end = 1
+  while (next[end]?.fragment && adjacent(next[end-1],next[end])) end++
+  const following = next[end]
+  const closeToNext = following && anchor(following) && adjacent(next[end-1],following)
+  const forward = alignment === 'last' || (alignment === 'middle' && !nearBreak)
+  if (forward && closeToNext) {
+    const parts = next.splice(0,end)
+    following.description = [...parts.map(r => r.description),following.description].filter(Boolean).join(separator)
+    following.tokens = [...parts.flatMap(r => r.tokens),...following.tokens]
+    following.issue = undefined
+    return
+  }
+  if (forward || !anchor(last) || (alignment !== 'first' && !nearBreak)) return
+  if (alignment === 'middle' && closeToNext) return
+  const parts = next.splice(0,end)
+  last.description = [last.description,...parts.map(r => r.description)].filter(Boolean).join(separator)
+  last.tokens.push(...parts.flatMap(r => r.tokens))
+  last.issue = undefined
 }

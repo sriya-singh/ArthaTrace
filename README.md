@@ -46,15 +46,11 @@ Open the preview area without a PDF to see or delete remembered formats. With a 
 
 Enable **Merge wrapped descriptions**. Automatic spacing groups adjacent description lines around dated payments. If evenly spaced names attach to the wrong payment, choose **Date and amount position** once for the layout. First line appends following text, last line prepends preceding text, and middle line splits intervening lines between payments. Use **Join line breaks without spaces** only for words or identifiers split mid-token. Preview the first few payments and update the format to retain the settings. Device formats store these preferences without storing the descriptions.
 
-Standalone dates, amounts and uncertain leading text on continuation pages remain in review. Check the description boundaries if a word falls in a neighboring column.
+At page breaks, automatic spacing joins aligned description fragments near the top of the next page to a payment near the bottom of the preceding page. Use First line for layouts where amounts precede wrapped text even with wide margins. Last line can carry a trailing name forward to the next payment. Middle line leaves uncertain splits flagged. Check the first and last payment on consecutive pages before saving the layout.
 
-## Review transaction lines
+## Incomplete previews
 
-A valid header, field mapping, date convention and unique name can be saved while individual lines need review. Check the message beside Save this format for remaining blockers. Only the layout is reused.
-
-The preview separates readable rows from the review queue. Choose a page and line under Review line, compare the original PDF text with the extracted fields, and apply a correction. Use the selected source date format. For description-only continuations, merge with the preceding transaction when appropriate. Confirm Mark as metadata only for non-transaction text. Undo correction restores the extracted source. Review balance warnings again after edits.
-
-Corrections are temporary and specific to this preview. Changing the mapping prompts before dropping them. Discarding, replacing the file, changing accounts or ending the session clears them. An incomplete preview cannot establish totals. Unreadable pages and structural failures still block extraction.
+The preview shows a compact count and an expandable list of excluded lines with page, line and reason. Check the mapping against the PDF text view. There is no per-line correction form. Unresolved lines keep the statement incomplete. Layout settings can still be saved independently of transaction errors.
 
 ## Scope and next step
 
