@@ -60,8 +60,83 @@ export function reconstruct(tokens: Token[], page: number, remaining: number) {
   return readLines(linesOf(tokens), page, remaining)
 }
 
-export function readLines(lines: Token[][], page: number, remaining: number,
-  mapping?: { columns: Columns; isHeader: (line: Token[]) => boolean; wrap: boolean; carry: boolean; skip: (line: Token[], next?:Token[]) => number; fixes?: Fixes; metadata?: string[] }) {
+export type Alignment = 'auto' | 'first' | 'middle' | 'last'
+type Mapping = {
+  columns: Columns
+  isHeader: (line: Token[]) => boolean
+  wrap: boolean
+  alignment?: Alignment
+  compact?: boolean
+  carry: boolean
+  skip: (line: Token[], next?:Token[]) => number
+  fixes?: Fixes
+  metadata?: string[]
+}
+
+function descriptionOnly(line: Token[]) {
+  const text = line.map(t => t.text).join(' ').trim()
+  return !datePattern.test(text) && !validMoney(text) &&
+    !line.some(t => datePattern.test(t.text) || (validMoney(t.text) && /[.,₹]|DR|CR/i.test(t.text))) &&
+    !/^(?:page\s*\d|opening balance|closing balance|total\b|end of statement)/i.test(text)
+}
+
+// Keep original page/line indices for corrections. Group only uninterrupted
+// runs inside the description column between dated transaction anchors.
+function wrapsFor(lines: Token[][], page: number, config: Mapping) {
+  const attached = new Map<number,number[]>()
+  const consumed = new Set<number>()
+  const alignment = config.alignment ?? 'auto'
+  let inside = config.carry
+  let skip = 0
+  const kinds = lines.map((line,i) => {
+    if (skip > 0) { skip--; return 'stop' }
+    if (config.isHeader(line)) {
+      inside = true
+      skip = config.skip(line,lines[i+1])
+      return 'stop'
+    }
+    if (!inside || config.fixes?.[page+':'+(i+1)]?.kind === 'metadata') return 'stop'
+    const fields = line.map(t => config.columns.find(c => t.x+t.width/2 < c.right)?.role)
+    if (fields.includes('date') && fields.some(f => f === 'debit' || f === 'credit' || f === 'amount') &&
+        line.some(t => datePattern.test(t.text))) return 'anchor'
+    if (config.fixes?.[page+':'+(i+1)]) return 'stop'
+    return fields.every(f => f === 'description') && descriptionOnly(line) ? 'text' : 'stop'
+  })
+  const gap = (i:number) => {
+    const a = lines[i-1][0], b = lines[i][0]
+    return (b.y-a.y) / Math.max(a.height,b.height)
+  }
+  for (let i=0; i<lines.length;) {
+    if (kinds[i] !== 'text') { i++; continue }
+    const start = i++
+    while (kinds[i] === 'text' && gap(i) <= 2.8) i++
+    const before = kinds[start-1] === 'anchor' && gap(start) <= 2.8
+    const after = kinds[i] === 'anchor' && gap(i) <= 2.8
+    // A leading fragment on a continuation page may belong to the previous page.
+    if (!before && (page > 1 || !after || alignment === 'first')) continue
+    if (!after && (!before || alignment === 'last')) continue
+    let split = before ? i : start
+    if (before && after) {
+      if (alignment === 'last') split = start
+      if (alignment === 'middle') split = Math.ceil((i+start)/2)
+      if (alignment === 'auto') {
+        // Prefer the largest line break. Equal spacing follows top-aligned dates.
+        for (let k=start; k<i; k++) if (gap(k) > gap(split)+.25) split = k
+      }
+    }
+    for (let k=start; k<i; k++) {
+      const target = k < split ? start-1 : i
+      const group = attached.get(target) ?? []
+      group.push(k)
+      attached.set(target,group)
+      consumed.add(k)
+    }
+  }
+  return {attached,consumed}
+}
+
+export function readLines(lines: Token[][], page: number, remaining: number, mapping?: Mapping) {
+  const groups = mapping?.wrap ? wrapsFor(lines,page,mapping) : undefined
   const rows: Row[] = []
   let columns: Columns | undefined = mapping?.carry ? mapping.columns : undefined
   let skip = 0
@@ -69,6 +144,7 @@ export function readLines(lines: Token[][], page: number, remaining: number,
   let finished = false
   const fail = (why: string): never => { throw new PreviewError('Page ' + page + ' — ' + why) }
   for (const [index,line] of lines.entries()) {
+    if (groups?.consumed.has(index)) continue
     const key = page + ":" + (index+1)
     const fix = mapping?.fixes?.[key]
     const transaction = line.some(t => datePattern.test(t.text)) && line.some(t => validMoney(t.text))
@@ -124,6 +200,12 @@ export function readLines(lines: Token[][], page: number, remaining: number,
     for (const role of ['debit','credit','amount','balance'] as const) {
       cells[role] = cells[role].replace(/(\d)\s*([.,])\s*(?=\d)/g, '$1$2')
     }
+    const extra = groups?.attached.get(index) ?? []
+    const sources = [...extra,index].sort((a,b) => a-b)
+    if (extra.length) {
+      cells.description = sources.map(i => i === index ? cells.description :
+        lines[i].map(t => t.text).join(' ')).filter(Boolean).join(mapping?.compact ? '' : ' ')
+    }
     if (fix?.kind === 'edit') {
       Object.assign(cells,fix.cells)
       issue = ''
@@ -135,9 +217,9 @@ export function readLines(lines: Token[][], page: number, remaining: number,
     const last = previous?.tokens.at(-1)
     const canMerge = !!(description && !date && !debit && !credit && !amount && !balance &&
       !cells.direction && !cells.valueDate && !cells.reference && previous && !previous.issue &&
-      !line.some(t => datePattern.test(t.text) || validMoney(t.text)))
+      descriptionOnly(line))
     if (canMerge && previous && last && !issue && (fix?.kind === 'merge' ||
-        (!fix && mapping?.wrap !== false && line[0].y - last.y <= 2.1 * last.height))) {
+        (!mapping && line[0].y - last.y <= 2.1 * last.height))) {
       previous.description += ' ' + description
       previous.tokens.push(...line)
       continue
@@ -151,7 +233,7 @@ export function readLines(lines: Token[][], page: number, remaining: number,
     }
     if (issue && !mapping) fail('Unrecognized transaction line. ' + issue)
     if (rows.length >= remaining) throw new PreviewError('Row limit exceeded. Choose a shorter statement.')
-    previous = { ...cells, tokens: [...line], page, line:index+1, issue, canMerge }
+    previous = { ...cells, tokens: sources.flatMap(i => lines[i]), page, line:index+1, issue, canMerge }
     rows.push(previous)
   }
   if (!rows.length) fail('No transaction rows under this header. Check the mapping or select a text PDF.')

@@ -168,6 +168,16 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
           {[0,1,2].map(n => <option key={n} value={n}>{n+1} lines</option>)}
         </select></label>
         <label><input type="checkbox" checked={draft.wrap} onChange={e => change({wrap:e.target.checked})}/> Merge wrapped descriptions</label>
+        {draft.wrap && <>
+          <label>Date and amount position<select value={draft.alignment ?? 'auto'}
+            onChange={e => change({alignment:e.target.value as Layout['alignment']})}>
+            <option value="auto">Automatic spacing</option>
+            <option value="first">First line</option>
+            <option value="middle">Middle line</option>
+            <option value="last">Last line</option>
+          </select></label>
+          <label><input type="checkbox" checked={!!draft.compact} onChange={e => change({compact:e.target.checked})}/> Join line breaks without spaces</label>
+        </>}
         {draft.fields.includes('amount') && !draft.fields.includes('direction') &&
           <label><input type="checkbox" checked={draft.invert} onChange={e => change({invert:e.target.checked})}/> Positive means debit</label>}
       </div>

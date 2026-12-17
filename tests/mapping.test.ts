@@ -82,3 +82,25 @@ test('reuse page one boundaries across multiple headerless pages with leading te
   expect(result.rows.map(r => r.page)).toEqual([1,2,3])
   expect(result.review.map(r => r.issue)).toEqual(['Ambiguous continuation','Invalid debit'])
 })
+
+test('collect wrapped names around the posting line without mutating the PDF tokens', () => {
+  const part = (text:string,y:number) => [{...page[1][1],text,y}]
+  const lines = [head,part('North',.175),page[1],part('Market',.225),part('Branch',.275),page[2],part('Service',.325)]
+  const result = preview([lines],layout,10)
+  expect(result.review).toEqual([])
+  expect(result.rows.map(r=>r.description)).toEqual(['North Test Market','Branch Train Service'])
+  expect(result.rows[0].tokens.map(t=>t.text)).toContain('North')
+  expect(preview([lines],{...layout,wrap:false},10).review).toHaveLength(4)
+})
+
+test('split words, mixed references and explicit alignment apply to the full statement', () => {
+  const first = line(.2,'2026-10-01','SUP','-','200','300')
+  const second = line(.26,'2026-10-02','STORE','20','-','280')
+  const tail = [{...first[1],text:'ER',y:.23}]
+  const lines = [head,first,tail,second]
+  expect(preview([lines],{...layout,compact:true,alignment:'first'},10).rows[0].description).toBe('SUPER')
+  expect(preview([lines],{...layout,compact:true,alignment:'last'},10).rows[1].description).toBe('ERSTORE')
+  const mixed = [{...first[1],text:'Outlet',y:.23},{...first[1],x:.31,width:.028,text:'42',y:.23}]
+  expect(preview([[head,first,mixed]],layout,10).rows[0].description).toBe('SUP Outlet 42')
+  expect(preview([[head,first,[mixed[1]]]],layout,10).review).toHaveLength(1)
+})

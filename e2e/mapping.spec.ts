@@ -107,6 +107,8 @@ test('wrapped Init. Br header followed by a page without a repeated header', asy
     put(i ? '02-11-2026' : '01-11-2026',20,380)
     put(i ? 'Second payment' : 'First payment',220,380)
     put('10',430,380)
+    put('Fictional Market',220,367)
+    put('South Branch',220,354)
     put(i ? '80' : '90',600,380)
     put('A',715,380)
   }
@@ -116,7 +118,7 @@ test('wrapped Init. Br header followed by a page without a repeated header', asy
   await input.setInputFiles({name:'branch.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())})
   await expect(page.getByLabel('Header height')).toHaveValue('1')
   await page.getByLabel('Date format').selectOption('dd-MM-yyyy')
-  await expect(page.getByRole('table')).toContainText('Second payment')
+  await expect(page.getByRole('table')).toContainText('Second payment Fictional Market South Branch')
   await expect(page.getByText(/2 preview rows · 2 require review/)).toBeVisible()
   await expect(page.getByRole('heading',{name:/Ambiguous continuation/})).toBeVisible()
   await expect(page.locator('tbody tr')).toHaveCount(2)
@@ -163,7 +165,7 @@ test('opt-in saves settings alone, reapplies them across reloads and supports de
   })
   expect(records).toHaveLength(1)
   expect(Object.keys(records[0]).sort()).toEqual([
-    "id","name","version","positions","signature","cuts","fields","reverse","date","wrap","skip","invert",
+    "id","name","version","positions","signature","cuts","fields","reverse","date","wrap","skip","invert","alignment","compact",
   ].sort())
   expect(JSON.stringify(records)).not.toMatch(/Cedar|Metro|125\.50|25\/10\/2026|fictional|Booked|Details|TEST/)
   await page.reload()

@@ -50,3 +50,7 @@ Supersedes the first-payment requirement above. Start later headerless pages wit
 User-approved amendment to the SRS F3 memory-only template rule. This session only remains the default. An explicit device save stores mapping preferences via Dexie, separate from the temporary workspace. It never enables persistent statements or transactions. Templates are visible across demo and private views on the same origin. The chosen label is visible, so use a generic name.
 
 Project an explicit field list into a strict schema. Use a SHA-256 digest of the normalized header array for compatibility. Only the current PDF supplies header text. Require a compatible signature and positions before automatic application. Reject stale writes and unexpected fields. A failed save is reported without claiming success. Device formats are independent of the future encrypted vault.
+
+## 2026-12-18 · Wrapped Particulars
+
+Group contiguous description-only lines before validation. Use dated payment anchors, column alignment and gaps up to 2.8 text heights. Prefer the largest gap between adjacent payments, defaulting to first-line dates on ties. Offer first, middle and last alignment and optional no-space joining for the entire layout. Do not silently merge across pages or include standalone amounts and dates. Keep source tokens and original payment line numbers. Existing stored templates default to automatic spacing with spaces.

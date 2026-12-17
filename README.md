@@ -42,6 +42,12 @@ The device option uses a separate IndexedDB database (ArthaTraceFormats). It kee
 
 Open the preview area without a PDF to see or delete remembered formats. With a compatible PDF open, select a format and update it to change settings. Switching a device format to session only removes its device copy after confirmation. Clearing the session leaves remembered formats intact. Clearing site data, browser eviction or ending a browser incognito session can remove them. Formats do not sync to other origins or browsers.
 
+## Wrapped Particulars
+
+Enable **Merge wrapped descriptions**. Automatic spacing groups adjacent description lines around dated payments. If evenly spaced names attach to the wrong payment, choose **Date and amount position** once for the layout. First line appends following text, last line prepends preceding text, and middle line splits intervening lines between payments. Use **Join line breaks without spaces** only for words or identifiers split mid-token. Preview the first few payments and update the format to retain the settings. Device formats store these preferences without storing the descriptions.
+
+Standalone dates, amounts and uncertain leading text on continuation pages remain in review. Check the description boundaries if a word falls in a neighboring column.
+
 ## Review transaction lines
 
 A valid header, field mapping, date convention and unique name can be saved while individual lines need review. Check the message beside Save this format for remaining blockers. Only the layout is reused.
