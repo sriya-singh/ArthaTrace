@@ -48,6 +48,12 @@ Enable **Merge wrapped descriptions**. Automatic spacing groups adjacent descrip
 
 At page breaks, automatic spacing joins aligned description fragments near the top of the next page to a payment near the bottom of the preceding page. Use First line for layouts where amounts precede wrapped text even with wide margins. Last line can carry a trailing name forward to the next payment. Middle line leaves uncertain splits flagged. Check the first and last payment on consecutive pages before saving the layout.
 
+For statements where text at the top of the next page always finishes the previous payment, set **Text at top of next page** to **Append to previous payment** and update the format. Choose **Prepend to next payment** for leading descriptions, or **Keep separate** when uncertain. Only consecutive description-only fragments qualify.
+
+## Filter the preview
+
+Search Particulars or reference text across all preview rows. Combine this with debit or credit, PDF page, inclusive posting dates and minimum or maximum absolute INR amount. A payment spanning two pages matches either page. Choose a date format before filtering dates. Clear filters returns to the first page. Filters stay in the current preview and never affect the saved layout or completeness checks.
+
 ## Incomplete previews
 
 The preview shows a compact count and an expandable list of excluded lines with page, line and reason. Check the mapping against the PDF text view. There is no per-line correction form. Unresolved lines keep the statement incomplete. Layout settings can still be saved independently of transaction errors.

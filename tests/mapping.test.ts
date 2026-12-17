@@ -123,3 +123,11 @@ test('last-line alignment moves trailing description to the next dated payment',
   const result = preview([[head,page[1],part],[page[2]]],{...layout,alignment:'last'},10)
   expect(result.rows.map(r=>r.description)).toEqual(['Test','Metro Train'])
 })
+
+test('collect all leading fragments across uneven line spacing and wide margins', () => {
+  const top = (text:string,y:number) => [{...page[1][1],text,y,page:2}]
+  const pages = [[head,page[1]],[top('South',.05),top('Branch',.14),top('Centre',.18),page[2]]]
+  expect(preview(pages,layout,10).rows[0].description).toBe('Test South Branch Centre')
+  expect(preview(pages,{...layout,pageBreak:'separate'},10).review).toHaveLength(3)
+  expect(preview(pages,{...layout,pageBreak:'next'},10).rows[1].description).toBe('South Branch Centre Train')
+})

@@ -8,6 +8,7 @@ const fraction = z.number().min(0).max(1)
 const record = z.strictObject({
   id:z.uuid(), version:z.int().positive(),
   name:z.string().min(1).max(48).regex(/^[\p{L}\p{M} _-]+$/u),
+  pageBreak:z.enum(['auto','previous','next','separate']).default('auto'),
   alignment:z.enum(['auto','first','middle','last']).default('auto'), compact:z.boolean().default(false),
   signature:z.string().regex(/^[a-f0-9]{64}$/),
   positions:z.array(fraction).min(1).max(128),
@@ -29,7 +30,7 @@ async function digest(headers: string[]) {
 export async function settingsOnly(s: Saved): Promise<DeviceFormat> {
   const {id,version,name,positions,cuts,fields,date,reverse,wrap,skip,invert} = s
   return record.parse({id,version,name,positions,cuts,fields,date,reverse,wrap,skip,invert,
-    alignment:s.alignment,compact:s.compact,
+    alignment:s.alignment,compact:s.compact,pageBreak:s.pageBreak,
     signature:await digest(s.headers)})
 }
 

@@ -84,3 +84,7 @@ Reported truncated names and impractical row-by-row correction. Used Codex to in
 ## 2026-12-18 · F2/F3 feedback · Page breaks
 
 User reported ambiguous multi-line Particulars and requested removal of statement corrections. Codex inspected the page-local grouping logic and added cross-page source-preserving joins, removed the correction UI and updated the mapping and PDF tests. Model and effort unavailable. Typecheck caught an accidentally removed import during cleanup. Restored it and verified lint, typecheck, 34 Vitest tests, build and 14 Chromium tests. Synthetic coverage includes forward/backward joining, dates and amounts, disabled wrapping and a headerless page. Main bundle warning persists. Actual statement not inspected. Layout assumptions can still misassign names.
+
+## 2026-12-18 · F2/F3 page-break follow-up and preview filtering
+
+Reported incomplete wrapped text after page breaks and requested filters. Codex inspected the adjacency threshold, added a saved placement rule and updated the preview, PDF and storage adapters, tests and docs. Model and effort unavailable. Synthetic checks cover uneven spacing, wide margins, cross-page search and combined filters. First Chromium run failed on the direction selector. Added explicit accessible labels. Final lint, typecheck, 35 Vitest checks, production build and 15 Chromium tests passed. Main bundle size warning remains. No personal statement was inspected. Ambiguous or numeric-only fragments may remain excluded.

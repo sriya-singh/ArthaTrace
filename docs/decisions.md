@@ -58,3 +58,7 @@ Group contiguous description-only lines before validation. Use dated payment anc
 ## 2026-12-18 · Cross-page Particulars and simplified preview
 
 User requested removal of statement corrections. Remove the form and keep a collapsed exclusion summary. Retain incomplete status. Group only description-column text at adjacent page boundaries before reversing rows. Preserve token page numbers. Automatic mode uses the bottom and top 30% of successive pages. Explicit first/last alignment supports wider margins. These are heuristics, and uncertain middle-aligned splits and independent numeric lines can remain excluded. No new stored fields.
+
+## 2026-12-18 · Multi-line page-break follow-up and filters
+
+The original cross-page join stopped at large line gaps. Gather consecutive eligible description rows before applying placement. Automatic mode also accepts a leading multi-line run separated from a later payment despite a wide prior bottom margin. Store only the page-break preference with the layout, defaulting old formats to automatic. Show every source page on a joined row. Filter after validation and before pagination. Compare absolute amounts in paise. Keep filter text out of storage and URLs.

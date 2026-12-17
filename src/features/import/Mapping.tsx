@@ -169,6 +169,13 @@ export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[
             <option value="middle">Middle line</option>
             <option value="last">Last line</option>
           </select></label>
+          <label>Text at top of next page<select value={draft.pageBreak ?? "auto"}
+            onChange={e => change({pageBreak:e.target.value as Layout["pageBreak"]})}>
+            <option value="auto">Detect automatically</option>
+            <option value="previous">Append to previous payment</option>
+            <option value="next">Prepend to next payment</option>
+            <option value="separate">Keep separate</option>
+          </select></label>
           <label><input type="checkbox" checked={!!draft.compact} onChange={e => change({compact:e.target.checked})}/> Join line breaks without spaces</label>
         </>}
         {draft.fields.includes('amount') && !draft.fields.includes('direction') &&

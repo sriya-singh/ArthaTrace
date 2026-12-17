@@ -1,6 +1,6 @@
 import { format, isValid, parse } from 'date-fns'
 import { parsePaise } from '@/domain/money/parse'
-import { datePattern, labels, joinPageBreak, PreviewError, readLines, type Alignment, type Field, type Fixes, type Row, type Token } from './rows'
+import { datePattern, labels, joinPageBreak, PreviewError, readLines, type Alignment, type BreakRule, type Field, type Fixes, type Row, type Token } from './rows'
 
 export type Pages = Token[][][]
 export type Layout = {
@@ -13,6 +13,7 @@ export type Layout = {
   wrap: boolean
   alignment?: Alignment
   compact?: boolean
+  pageBreak?: BreakRule
   skip: number
   invert: boolean
 }
@@ -147,7 +148,7 @@ export function preview(pages: Pages, layout: Layout, limit: number, fixes: Fixe
           return layout.skip
         },
       })
-      if (layout.wrap && index > 0) joinPageBreak(rows,batch,layout.alignment,layout.compact)
+      if (layout.wrap && index > 0) joinPageBreak(rows,batch,layout.alignment,layout.compact,layout.pageBreak)
       rows.push(...batch)
     }
   } catch (e) {

@@ -244,7 +244,9 @@ export function readLines(lines: Token[][], page: number, remaining: number, map
 
 // Operate in source order, before date reversal. Never carry a date or money
 // field over the break. Keep each token's original page for source evidence.
-export function joinPageBreak(previous: Row[], next: Row[], alignment: Alignment = 'auto', compact = false) {
+export type BreakRule = 'auto' | 'previous' | 'next' | 'separate'
+export function joinPageBreak(previous: Row[], next: Row[], alignment: Alignment = 'auto', compact = false, rule: BreakRule = 'auto') {
+  if (rule === 'separate') return
   const separator = compact ? '' : ' '
   const adjacent = (a: Row,b: Row) => {
     const end = a.tokens.at(-1)!
@@ -255,9 +257,9 @@ export function joinPageBreak(previous: Row[], next: Row[], alignment: Alignment
     datePattern.test(r.date) && !!(r.debit || r.credit || r.amount)
   const last = previous.at(-1)
   const first = next[0]
-  if (!last || !first || first.page !== last.page+1) return
+  if (!last || !first || first.page !== (last.tokens.at(-1)?.page ?? last.page)+1) return
   const nearBreak = last.tokens.at(-1)!.y >= .70 && first.tokens[0].y <= .30
-  if (alignment === 'last' && last.fragment && (anchor(first) || first.fragment)) {
+  if (rule === 'auto' && alignment === 'last' && last.fragment && (anchor(first) || first.fragment)) {
     let start = previous.length-1
     while (previous[start-1]?.fragment && adjacent(previous[start-1],previous[start])) start--
     let end = 0
@@ -272,19 +274,26 @@ export function joinPageBreak(previous: Row[], next: Row[], alignment: Alignment
   }
   if (!first.fragment) return
   let end = 1
-  while (next[end]?.fragment && adjacent(next[end-1],next[end])) end++
+  // PDF line heights vary at a page boundary. Collect every contiguous
+  // description-only line before deciding which dated payment owns the run.
+  while (next[end]?.fragment && next[end].line === next[end-1].line+1) end++
   const following = next[end]
   const closeToNext = following && anchor(following) && adjacent(next[end-1],following)
-  const forward = alignment === 'last' || (alignment === 'middle' && !nearBreak)
-  if (forward && closeToNext) {
+  const forward = rule === 'next' || (rule === 'auto' && (alignment === 'last' || (alignment === 'middle' && !nearBreak)))
+  if (forward && (closeToNext || (rule === 'next' && anchor(following)))) {
     const parts = next.splice(0,end)
     following.description = [...parts.map(r => r.description),following.description].filter(Boolean).join(separator)
     following.tokens = [...parts.flatMap(r => r.tokens),...following.tokens]
     following.issue = undefined
     return
   }
-  if (forward || !anchor(last) || (alignment !== 'first' && !nearBreak)) return
-  if (alignment === 'middle' && closeToNext) return
+  if (forward || !anchor(last)) return
+  if (rule === 'auto') {
+    // A long bottom margin is common on statements with preprinted footers.
+    const leadingRun = end > 1 && first.tokens[0].y <= .30 && anchor(following) && !closeToNext
+    if (alignment !== 'first' && !nearBreak && !leadingRun) return
+    if (alignment === 'middle' && closeToNext) return
+  }
   const parts = next.splice(0,end)
   last.description = [last.description,...parts.map(r => r.description)].filter(Boolean).join(separator)
   last.tokens.push(...parts.flatMap(r => r.tokens))

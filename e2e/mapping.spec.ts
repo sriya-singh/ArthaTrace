@@ -117,6 +117,11 @@ test('wrapped Init. Br header followed by a page without a repeated header', asy
   await page.getByLabel('Date and amount position').selectOption('first')
   await expect(page.getByRole('table')).toContainText('South Branch Continuation fragment')
   await expect(page.locator('tbody tr')).toHaveCount(2)
+  await page.getByLabel('Text at top of next page').selectOption('previous')
+  await page.getByLabel('PDF page',{exact:true}).selectOption('2')
+  await page.getByLabel('Search particulars').fill('Continuation fragment')
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page.getByRole('table')).toContainText('First payment')
   await page.getByLabel('Format name').fill('Wrapped branch')
   await expect(page.getByText('Save this format')).toBeEnabled()
 })
@@ -160,7 +165,7 @@ test('opt-in saves settings alone, reapplies them across reloads and supports de
   })
   expect(records).toHaveLength(1)
   expect(Object.keys(records[0]).sort()).toEqual([
-    "id","name","version","positions","signature","cuts","fields","reverse","date","wrap","skip","invert","alignment","compact",
+    "id","name","version","positions","signature","cuts","fields","reverse","date","wrap","skip","invert","alignment","compact","pageBreak",
   ].sort())
   expect(JSON.stringify(records)).not.toMatch(/Cedar|Metro|125\.50|25\/10\/2026|fictional|Booked|Details|TEST/)
   await page.reload()
