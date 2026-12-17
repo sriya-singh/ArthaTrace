@@ -1,3 +1,4 @@
+import { settingsOnly, updateDevice, type DeviceFormat } from '@/adapters/storage/formats'
 import { Review } from './Review'
 import type { Fixes } from '@/adapters/pdf/rows'
 import { useMemo, useState } from 'react'
@@ -15,11 +16,14 @@ function initial(pages: Pages, saved: Saved[]) {
   return { draft: match ?? layoutFor(head,pages[0]), match, review: !match && saved.length > 0 }
 }
 
-export function Mapping({pages,store}: {pages: Pages; store: ReturnType<typeof createSession>}) {
+export function Mapping({pages,store,devices,onDevices}: {devices: DeviceFormat[]; onDevices: (items:DeviceFormat[]) => void; pages: Pages; store: ReturnType<typeof createSession>}) {
   const saved = useStore(store,s => s.formats)
   const [start] = useState(() => initial(pages,saved))
   const [draft,setDraft] = useState<Layout>(start.draft)
   const [selected,select] = useState(start.match?.id ?? '')
+  const [remember,setRemember] = useState(!!start.match?.device)
+  const [busy,setBusy] = useState(false)
+  const [failure,setFailure] = useState(false)
   const [name,setName] = useState(start.match?.name ?? '')
   const [editing,edit] = useState(start.review)
   const [dirty,mark] = useState(false)
@@ -28,9 +32,9 @@ export function Mapping({pages,store}: {pages: Pages; store: ReturnType<typeof c
   const [fixes,setFixes] = useState<Fixes>({})
   const result = useMemo(() => preview(pages,draft,limits.rows,fixes),[pages,draft,fixes])
   const problem = result.error || result.issues.length > 0
-  const unique = name.trim() && !saved.some(s => s.name.toLowerCase() === name.trim().toLowerCase() && s.id !== selected)
+  const unique = name.trim() && ![...saved,...devices].some(s => s.name.toLowerCase() === name.trim().toLowerCase() && s.id !== selected)
   const safeHeader = draft.headers.every(h => !/\d/.test(h)) && draft.headers.some(Boolean)
-  const blocked = result.error || (!draft.date && "Choose a date format.") ||
+  const blocked = result.error || (remember && name.trim() && !/^[\p{L}\p{M} _-]+$/u.test(name.trim()) && "Use a generic label with letters only, without numbers or personal details.") || (!draft.date && "Choose a date format.") ||
     (!safeHeader && "Select a header without numbers.") ||
     (!name.trim() && "Enter a format name.") || (!unique && "Choose a unique format name.") ||
     (!result.rows.length && !result.review.length && result.issues[0])
@@ -52,20 +56,42 @@ export function Mapping({pages,store}: {pages: Pages; store: ReturnType<typeof c
   function choose(id: string) {
     const format = saved.find(s => s.id === id)
     if (format && !resetCorrections()) return
+    setRemember(!!format?.device)
+    setFailure(false)
     select(id)
     setName(format?.name ?? '')
     if (format) setDraft(format)
     mark(false)
     edit(true)
   }
-  function save() {
-    if (blocked) return
-    if (current && !window.confirm('Replace the selected format with a new version?')) return
-    const next = {...draft,id:current?.id ?? crypto.randomUUID(),name:name.trim(),version:(current?.version ?? 0)+1}
-    store.getState().setFormats([...saved.filter(s => s.id !== next.id),next])
-    select(next.id)
-    mark(false)
-    edit(false)
+  async function save(remove = false) {
+    if (busy || (!remove && blocked)) return
+    if (current) {
+      const question = remove ? "Delete this format?" : current.device && !remember
+        ? "Remove the device copy and keep this format in the current session only?"
+        : "Replace the selected format with a new version?"
+      if (!window.confirm(question)) return
+    }
+    setBusy(true)
+    setFailure(false)
+    try {
+      const next = {...draft,id:current?.id ?? crypto.randomUUID(),name:name.trim(),
+        version:(current?.version ?? 0)+1,device:remember}
+      const device = !remove && remember ? await settingsOnly(next) : undefined
+      if (device || current?.device) {
+        await updateDevice(next.id,current?.device ? current.version : 0,device)
+        onDevices([...devices.filter(s => s.id !== next.id),...(device ? [device] : [])])
+      }
+      store.getState().setFormats([...saved.filter(s => s.id !== next.id),...(remove ? [] : [next])])
+      if (remove) choose("")
+      else {
+        select(next.id)
+        mark(false)
+        edit(false)
+      }
+    } catch {
+      setFailure(true)
+    } finally { setBusy(false) }
   }
   return <div className="mapping">
     <p role="status">{problem ? (result.review.length ? 'Review the flagged lines below. Valid rows remain visible.' : 'Review mapping before using these rows.') :
@@ -154,22 +180,24 @@ export function Mapping({pages,store}: {pages: Pages; store: ReturnType<typeof c
         setFixes(next)
       }}/>
     {result.rows.length > 0 && <Results key={JSON.stringify(draft)+result.rows.length} rows={result.rows} pageCount={pages.length}/>}
-    <h2>Session formats</h2>
-    <p>Formats expire when this session ends. Use a generic name without personal details.</p>
+    <h2>Statement formats</h2>
+    <fieldset disabled={busy}>
+      <legend>Save location</legend>
+      <label><input type="radio" name="scope" checked={!remember} onChange={() => setRemember(false)}/> This session only</label>
+      <label><input type="radio" name="scope" checked={remember} onChange={() => setRemember(true)}/> Remember on this device</label>
+      <p>{remember ? "This browser keeps your format name and layout settings. Anyone using this browser profile can see them. Use a generic name. No statement, account or transaction data is saved." : "Temporary formats disappear when you refresh or end the session."}</p>
     <div className="options">
       <label>Saved format<select value={selected} onChange={e => choose(e.target.value)}>
         <option value="">New format</option>
         {saved.map(s => <option key={s.id} value={s.id}>{s.name} · v{s.version}</option>)}
       </select></label>
       <label>Format name<input autoComplete="off" value={name} maxLength={48} onChange={e => setName(e.target.value)}/></label>
-      <button disabled={!!blocked} aria-describedby="save-info" onClick={save}>{current ? 'Update format' : 'Save this format'}</button>
-      {current && <button onClick={() => {
-        if (!window.confirm('Delete this session format?')) return
-        store.getState().setFormats(saved.filter(s => s.id !== selected))
-        choose('')
-      }}>Delete format</button>}
+      <button disabled={!!blocked} aria-describedby="save-info" onClick={() => void save()}>{current ? 'Update format' : 'Save this format'}</button>
+      {current && <button onClick={() => void save(true)}>Delete format</button>}
     </div>
-    {current && !dirty && <p>Saved in this session · {current.name} · v{current.version}</p>}
+    </fieldset>
+    {failure && <p role="alert">Could not change the format. Check browser storage or reload to see changes made in another tab.</p>}
+    {current && !dirty && <p>Saved {current.device ? "on this device" : "in this session"} · {current.name} · v{current.version}</p>}
     <p id="save-info" role="status">{blocked || "Valid mapping. Saving stores only the layout, never transactions or corrections."}</p>
 
   </div>

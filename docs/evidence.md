@@ -70,3 +70,9 @@ Reported page 2 header rejection with a wrapped branch label. Used Codex to insp
 ## 2026-12-18 · F2/F3 continuation feedback
 
 User reported later pages contain records without repeated headers. Codex traced the first-payment gate and replaced it with row-level review in the PDF mapping and row adapters. Tested using fictional three-page rows and a two-page Chromium fixture containing a page number, continuation fragment, missing amount and later valid transaction. Lint, types, 29 Vitest tests, build and 12 Chromium tests passed. Main chunk size warning remains. Actual statement not accessed. Headerless column order remains an assumption. Model and effort unavailable.
+
+## 2026-12-18 · F3 opt-in persistent layouts
+
+Request — Offer temporary and remembered mapping settings without persisting financial content. Used Codex for a field-level storage review, strict Dexie adapter, UI and synthetic IndexedDB tests. Model and effort unavailable. Changes cover storage/formats, PDF mapping type, Preview, Mapping, private session wording, CSS, browser and unit tests, docs.
+
+The initial storage test used unavailable Playwright type fields, so it now reads IndexedDB directly. The refresh test initially selected the file before reader readiness. Waiting for the enabled picker verified next-month reuse. Final lint, typecheck, 30 Vitest checks, build and 14 Chromium tests passed. Inspected exact persisted keys, checked synthetic markers were absent, rejected extra fields and stale writes, verified no database for session-only use, reload with empty accounts and statement, device deletion and return to session-only. Main bundle warning about 997 kB persists. Browser restart, quota and eviction not tested. Settings are unencrypted, origin-specific and user labels must be generic. No F4 work.

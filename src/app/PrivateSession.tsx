@@ -53,7 +53,7 @@ export function PrivateSession() {
     <section>
       <small>Private session · This tab only</small>
       <h1>Your accounts</h1>
-      <p>Leaving this page, refreshing, locking or staying inactive for 10 minutes clears this session. Nothing here is saved for later.</p>
+      <p>Leaving this page, refreshing, locking or staying inactive for 10 minutes clears this session. Only formats you choose to remember survive. Accounts, PDFs and corrections stay temporary.</p>
       <button className="action" onClick={() => { setAlias(''); lock() }}><LockKeyhole size={18}/> Lock and end session</button>
     </section>
     <aside>
@@ -73,7 +73,7 @@ export function PrivateSession() {
           <li key={account.id}>{account.alias} <strong>INR</strong></li>)}</ul> : <p>No accounts in this session.</p>}
       </div>
       {accounts.length > 0 && <button onClick={() => {
-        if (window.confirm('Clear all accounts in this private session? This cannot be undone.')) {
+        if (window.confirm('Clear temporary accounts, preview and session formats? Remembered formats will remain.')) {
           setAlias('')
           void reset()
         }

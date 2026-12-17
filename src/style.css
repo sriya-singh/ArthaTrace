@@ -68,3 +68,8 @@ th { text-transform: capitalize; background: #edf4ec; }
 .review-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .mapping .review-actions .action:not(:disabled):hover { background: #083d30; }
 .mapping summary { cursor: pointer; font-weight: 600; }
+.mapping fieldset { min-width: 0; }
+.mapping fieldset > label { display: inline-flex; gap: 8px; align-items: center; padding: 12px 18px 4px 0; cursor: pointer; }
+.mapping input[type=radio] { width: 18px; height: 18px; accent-color: #115641; margin: 0; }
+.remembered > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; overflow-wrap: anywhere; border-bottom: 1px solid #d6dfd4; padding: 8px 0; }
+.remembered button { margin: 0; }

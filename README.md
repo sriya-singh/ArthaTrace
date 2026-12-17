@@ -34,7 +34,13 @@ From home, choose Private Session and add a fictional INR account nickname. Try 
 
 Choose **Edit mapping** or use the editor that opens when recognition fails. Pick the header line above the first payment. The guide shows positioned PDF text without graphics. Adjust end percentages, split or combine columns, and assign each role once. Ignore unused fields. Use a posting date, description and either debit plus credit or amount with optional direction. Select the date format explicitly for ambiguous dates. Check source order, wrapped descriptions and header height.
 
-Review the normalized table and any flagged rows. Enter a generic name and choose **Save this format**. Choose another PDF in the same session to reuse it. Edit and confirm an update to increment its version, or delete it. Multiple matching formats require manual selection. Session formats disappear on reset, lock, navigation away or reload. No account identifier is needed.
+Review the normalized table and any flagged rows. Enter a generic name and choose **Save this format**. The default **This session only** keeps the format in memory. Select **Remember on this device** before saving to reuse the layout after a reload in this browser profile and site origin. Edit and confirm an update to increment its version, or delete it. Multiple matching formats require manual selection. Session formats disappear on reset, lock, navigation away or reload. No account identifier is needed.
+
+### Remembered formats
+
+The device option uses a separate IndexedDB database (ArthaTraceFormats). It keeps the generic name you enter, ID, version, column roles, relative positions and boundaries, a SHA-256 fingerprint of normalized headings, date pattern, ordering, sign, header height and wrapping preferences. No file, filename, extracted text, account, amount, balance, merchant or correction is included. Use a neutral label without personal details. Settings are unencrypted and visible to anyone with access to this browser profile, including in demo mode.
+
+Open the preview area without a PDF to see or delete remembered formats. With a compatible PDF open, select a format and update it to change settings. Switching a device format to session only removes its device copy after confirmation. Clearing the session leaves remembered formats intact. Clearing site data, browser eviction or ending a browser incognito session can remove them. Formats do not sync to other origins or browsers.
 
 ## Review transaction lines
 

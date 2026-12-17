@@ -14,7 +14,7 @@ export type Layout = {
   skip: number
   invert: boolean
 }
-export type Saved = Layout & { id: string; name: string; version: number }
+export type Saved = Layout & { device?: boolean; id: string; name: string; version: number }
 export const formats = ['yyyy-MM-dd','dd/MM/yyyy','MM/dd/yyyy','dd-MM-yyyy','MM-dd-yyyy','dd.MM.yyyy','dd-MMM-yyyy','dd/MM/yy','dd-MM-yy','yyyy/MM/dd','dd.MM.yy','dd-MMM-yy','d/M/yyyy','d-M-yyyy']
 export const names: Record<Field,string> = {
   ignore:'Ignore', date:'Posting date', description:'Description', amount:'Amount', debit:'Debit',

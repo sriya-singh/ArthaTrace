@@ -1,3 +1,4 @@
+import { compatibleFormats, listFormats, updateDevice, type DeviceFormat } from '@/adapters/storage/formats'
 import { Mapping } from './Mapping'
 import type { Pages } from '@/adapters/pdf/mapping'
 import type { createSession } from '@/app/session'
@@ -8,6 +9,8 @@ import { PreviewError } from '@/adapters/pdf/rows'
 export function Preview({ layout, revision, store }: { store: ReturnType<typeof createSession>; layout?: string; revision: number }) {
   const worker = useRef<ReturnType<typeof prepareWorker> | null>(null)
   const active = useRef<AbortController | null>(null)
+  const [devices,setDevices] = useState<DeviceFormat[]>([])
+  const [storageError,setStorageError] = useState(false)
   const [ready, setReady] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
@@ -16,7 +19,8 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
   useLayoutEffect(() => {
     const instance = prepareWorker()
     worker.current = instance
-    instance.promise.then(() => {
+    const load = listFormats().then(setDevices).catch(() => setStorageError(true))
+    Promise.all([instance.promise,load]).then(() => {
       if (!instance.destroyed) setReady(true)
     }).catch(() => setError('PDF reader unavailable. Reload to retry.'))
     return () => {
@@ -51,7 +55,12 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
       const result = await extract(file, worker.current, signal, text => {
         if (!signal.aborted) setProgress(text)
       })
-      if (!signal.aborted) setPages(result)
+      if (signal.aborted) return
+      const compatible = await compatibleFormats(devices,result)
+      if (signal.aborted) return
+      const session = store.getState()
+      session.setFormats([...session.formats.filter(s => !s.device),...compatible.map(s => ({...s,device:true}))])
+      setPages(result)
     } catch (issue) {
       if (!signal.aborted) setError(issue instanceof PreviewError ? issue.message : 'Could not open this file. Try again.')
     } finally {
@@ -76,9 +85,24 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
         event.target.value = ''
         if (file) void read(file)
       }}/>}
+    {storageError && <p role="alert">Device formats could not be loaded. Session-only formats are still available.</p>}
+    {!pages.length && !progress && devices.length > 0 && <div className="remembered">
+      <h2>Formats on this device</h2>
+      <p>Matching formats apply when you open a PDF. No statement is stored.</p>
+      {devices.map(d => <div key={d.id}>{d.name} · v{d.version}
+        <button onClick={async () => {
+          if (!window.confirm("Delete this remembered format from this browser?")) return
+          try {
+            await updateDevice(d.id,d.version)
+            setDevices(items => items.filter(item => item.id !== d.id))
+            store.getState().setFormats(store.getState().formats.filter(s => s.id !== d.id))
+          } catch { setError("Could not delete the format. Reload and try again.") }
+        }}>Delete {d.name}</button>
+      </div>)}
+    </div>}
     {error && <p role="alert">{error}</p>}
     {pages.length > 0 && <>
-      <Mapping pages={pages} store={store}/>
+      <Mapping pages={pages} store={store} devices={devices} onDevices={setDevices}/>
       <button onClick={clear}>Discard preview</button>
     </>}
   </section>

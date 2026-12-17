@@ -44,3 +44,9 @@
 ## 2026-12-18 · Headerless pages with incomplete first lines
 
 Supersedes the first-payment requirement above. Start later headerless pages with the selected mapping and zero header lines skipped. Keep ambiguous leading text in review, never append it automatically to the preceding page. Recognize page-number labels. Continue blocking conflicting table headings. The assumed column positions still need user verification.
+
+## 2026-12-18 · F3 opt-in device settings
+
+User-approved amendment to the SRS F3 memory-only template rule. This session only remains the default. An explicit device save stores mapping preferences via Dexie, separate from the temporary workspace. It never enables persistent statements or transactions. Templates are visible across demo and private views on the same origin. The chosen label is visible, so use a generic name.
+
+Project an explicit field list into a strict schema. Use a SHA-256 digest of the normalized header array for compatibility. Only the current PDF supplies header text. Require a compatible signature and positions before automatic application. Reject stale writes and unexpected fields. A failed save is reported without claiming success. Device formats are independent of the future encrypted vault.
