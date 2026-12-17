@@ -1,3 +1,5 @@
+import { Preview } from './features/import/Preview'
+import { useStore } from 'zustand'
 import { PrivateSession } from './app/PrivateSession'
 import { createSession } from './app/session'
 import { useLayoutEffect, useState } from 'react'
@@ -18,7 +20,7 @@ function Home() {
       <small>Personal statements</small>
       <Link className="action" to="/private"><Fingerprint/> Private Session</Link>
       <button disabled><LockKeyhole/> Create/Open Workspace</button>
-      <p>Try temporary account nicknames in this tab. Saved workspaces and personal PDF imports are unavailable.</p>
+      <p>Preview a text PDF in this tab. Saved workspaces are unavailable.</p>
     </aside>
   </>
 }
@@ -26,12 +28,13 @@ function Home() {
 function Demo() {
   const [store] = useState(() => createSession('demo'))
   useLayoutEffect(() => store.getState().lock, [store])
+  const revision = useStore(store, state => state.revision)
   const [layout, setLayout] = useState('split')
   return <>
     <section>
       <small>Synthetic demo · July – December 2026</small>
       <h1>Asha’s salary<br/>account</h1>
-      <p>Download the sample and compare October with November. Look for Stream Plus and Cloud Box. Which price change was larger?</p>
+      <p>Preview the sample below and compare October with November. Look for Stream Plus and Cloud Box. Which price change was larger?</p>
       <Link className="back" to="/">← Back to start</Link>
     </section>
     <aside>
@@ -42,8 +45,9 @@ function Demo() {
       </select>
       <a className="action" href={'/demo/' + layout + '.pdf'} download>Download PDF <Download size={18}/></a>
       <button onClick={() => { void store.getState().reset(); setLayout('split') }}><RotateCcw size={17}/> Reset demo</button>
-      <p>Both layouts contain the same fictional transactions. In-app analysis is still in development.</p>
+      <p>Both layouts contain the same fictional transactions. Rows are shown before reconciliation.</p>
     </aside>
+    <Preview key={layout + revision} layout={layout} revision={revision}/>
   </>
 }
 

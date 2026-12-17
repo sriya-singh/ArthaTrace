@@ -15,3 +15,10 @@
 - Private lock ends the session permanently because there is no encrypted copy. Clear requires confirmation. Session timeout starts at ten minutes and checks elapsed time when the tab becomes visible.
 - Publish detached snapshots after validating the whole mutation. Copying the workspace on writes favors simple rollback at this stage. Benchmark before large imports. Block undo with dependent feedback until reversal rules exist.
 - Later features must validate full template, merchant, feedback and candidate schemas before accepting external inputs. These operations currently provide internal storage only.
+
+## 2026-12-18 · F2 PDF preview
+
+- Use the same PDF.js extraction path for both modes. Demo fetches a bundled sample. Private mode opens one local File after the same-origin worker is ready. Only text content is requested. No PDF viewer, scripting engine, remote fonts, OCR, attachment handling or embedded link navigation.
+- The preview component owns the worker. Its React key binds the revision and demo layout. Each request has a unique AbortController. Cancel destroys the document task, and replacing the component terminates its worker. Discard full document bytes after extraction and retain only reconstructed cells and source tokens in memory.
+- Group top-left normalized text baselines within one third of median height. Recompute header boundaries per page. Accept recognized page and closing footers near the bottom. Reject unknown table lines and uncertain page continuations. Keep duplicates and source order for later review.
+- Rotation support covers quarter turns. Header labels must be recognizable as individual text items. Full column editing and date interpretation remain downstream. A plausible row is not proof of a correct financial statement.

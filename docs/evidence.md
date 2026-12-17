@@ -36,3 +36,13 @@ Changes — src/application/repository.ts, src/adapters/storage/memory.ts, src/a
 Local verification — lint, typecheck, 17 Vitest tests, production build and five Chromium tests passed. Checked invalid second-row rollback, stale revisions, lock races, duplicate names, clear confirmation, tab isolation, refresh, route changes, idle expiry and empty browser storage at 360 px. Demo tested at 390 and 1280 px.
 
 Pending — encrypted storage, recovery, quota failures, blocked upgrades, shared vault conflicts and migration tests. No personal imports or hosted verification. Next F2 synthetic extraction.
+
+## 2026-12-18 · F2 · Understand, Build, Test, Document
+
+Request — Implement PDF text extraction and transaction row reconstruction. Model and effort settings unavailable. Used Codex to inspect PDF.js types, implement the local worker and geometry pipeline, and exercise synthetic PDFs in Chromium. Browser tests verify the actual production worker and offline behavior.
+
+Changes — src/adapters/pdf, src/features/import/Preview.tsx, both workspace views, styles, tests/rows.test.ts, e2e/pdf.spec.ts, README and decisions.
+
+Initial browser run passed 7 of 9. PDF.js combined a split decimal into one token with whitespace before the decimal point. Reproduced with synthetic text, normalized punctuation boundaries and added ambiguity guards. Final lint, typecheck, 21 Vitest checks, production build and 9 Chromium tests passed. Both demos produced 54 rows. Verified offline private extraction with no observed requests, rotation, reverse order, wrapped text, fragments, cancellation during sample fetch, lock and rejection of image-only, header-only and damaged pages.
+
+Limitations — Vite warned about the main chunk (840 kB minified). No large-document benchmark, encrypted fixture test, real bank compatibility claim or deployment. F3 mapping and F4 reconciliation are pending.

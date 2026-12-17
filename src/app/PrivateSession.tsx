@@ -1,3 +1,4 @@
+import { Preview } from '../features/import/Preview'
 import { useLayoutEffect, useState } from 'react'
 import { useStore } from 'zustand'
 import { Link } from 'react-router-dom'
@@ -8,7 +9,7 @@ const timeout = 10 * 60 * 1000
 
 export function PrivateSession() {
   const [store] = useState(() => createSession('private'))
-  const { accounts, mode, lock, add, reset, error } = useStore(store)
+  const { accounts, revision, mode, lock, add, reset, error } = useStore(store)
   const [alias, setAlias] = useState('')
 
   useLayoutEffect(() => {
@@ -63,7 +64,7 @@ export function PrivateSession() {
         <label htmlFor="alias">Account nickname</label>
         <input id="alias" placeholder="e.g. Everyday spending" required maxLength={40}
           value={alias} onChange={event => setAlias(event.target.value)} aria-describedby="hint"/>
-        <p id="hint">Use a fictional nickname only. No account numbers. Statement import is coming later.</p>
+        <p id="hint">Use a fictional nickname only. No account numbers. Changing accounts clears any preview.</p>
         <button className="action" disabled={!alias.trim()}>Add account <Plus size={18}/></button>
       </form>
       {error && <p role="alert">{error}</p>}
@@ -78,5 +79,6 @@ export function PrivateSession() {
         }
       }}><Trash2 size={17}/> Clear session</button>}
     </aside>
+    <Preview key={revision} revision={revision}/>
   </>
 }

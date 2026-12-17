@@ -30,3 +30,15 @@ li strong { font-size: 13px; align-self: center; }
 [role=alert] { color: #982d1e; }
 :focus-visible { outline: 3px solid #277d71; outline-offset: 4px; }
 aside, section { min-width: 0; }
+main { row-gap: 36px; padding-block: 7vh; }
+.preview { grid-column: 1 / -1; padding: clamp(16px, 3vw, 34px); background: white; border: 1px solid #d6dfd4; border-radius: 20px; }
+.preview h2 { font: 500 clamp(24px, 3vw, 36px)/1.2 Georgia, serif; margin: 12px 0; }
+.preview p { max-width: none; margin: 10px 0; font-size: 16px; }
+.preview button, .preview input { width: fit-content; max-width: 100%; }
+.preview input::file-selector-button { cursor: pointer; margin-right: 12px; font-weight: bold; }
+.table-wrap { overflow-x: auto; margin-top: 18px; }
+table { width: 100%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td, th { text-align: right; padding: 10px 14px; border-bottom: 1px solid #d6dfd4; }
+th { text-transform: capitalize; background: #edf4ec; }
+:is(td,th):nth-child(-n+3) { text-align: left; }
+.pager { display: flex; gap: 12px; }

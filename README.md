@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the printed URL and choose **Explore Demo**. Download either statement, then reset to the debit/credit layout. Compare October and November manually. Asha's surplus drops from ₹20,700 to ₹17,500. Stream Plus explains ₹50 of the ₹300 increase in digital services.
+Open the printed URL and choose **Explore Demo**. Choose either layout and click **Preview sample PDF**. Both produce 54 rows across six pages. Use Next to inspect the rows, download the sample or reset to the debit/credit layout. Compare October and November manually. Asha's surplus drops from ₹20,700 to ₹17,500. Stream Plus explains ₹50 of the ₹300 increase in digital services.
 
 ## Verify
 
@@ -32,6 +32,10 @@ From home, choose Private Session and add a fictional INR account nickname. Try 
 
 ## Scope and next step
 
-F0 demo downloads and the F1/F14 in-memory foundation are available. There is no personal file picker, supported bank layout, protected vault or backup yet. Never add real statements to this repository. Next implement F2 synthetic text extraction, then mapping and reconciliation. Keep saved imports disabled until protected storage and recovery pass review. Hosted CI and deployment remain pending.
+F2 provides a read-only preview. Under Private Session, wait for the file picker and choose a downloaded synthetic sample. Extraction runs locally. Account changes, navigation, lock or Discard preview remove the preview. Downloaded files remain on disk. Never add real statements to this repository.
+
+The reader accepts one password-free selectable-text INR PDF up to 10 MiB, 100 pages and 25,000 rows. Tested layouts are the synthetic split debit/credit and signed amount tables. Each page needs a recognized header and transaction rows. Scans, unusual footers, custom encodings and ambiguous continuations may fail. No real bank format is certified. Source order and displayed amounts are provisional. No date interpretation, currency verification, balance reconciliation or ledger commit occurs yet.
+
+Next implement F3 interactive mapping before F4 reconciliation. There is no protected vault or backup. Keep saved imports disabled until protected storage and recovery pass review. Hosted CI and deployment remain pending.
 
 See the [SRS](ArthaTrace-SRS.md), [decisions](docs/decisions.md) and [evidence pack](docs/evidence.md).
