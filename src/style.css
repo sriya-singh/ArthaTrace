@@ -24,3 +24,9 @@ section .action { width: fit-content; gap: 32px; }
   main { grid-template-columns: 1fr; padding: 40px 0; }
   header a { font-size: 18px; }
 }
+input { border: 1px solid #829990; border-radius: 10px; width: 100%; margin-top: 14px; padding: 14px; }
+li { display: flex; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; padding: 14px 0; border-bottom: 1px solid #d6dfd4; }
+li strong { font-size: 13px; align-self: center; }
+[role=alert] { color: #982d1e; }
+:focus-visible { outline: 3px solid #277d71; outline-offset: 4px; }
+aside, section { min-width: 0; }

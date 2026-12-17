@@ -26,10 +26,12 @@ npm run e2e
 
 Dev and build generate both synthetic PDFs from source. Tests read generated text with PDF.js and check independent expectations. Playwright starts a production preview on port 4173. For manual inspection use `npm run preview`. For future HTTPS hosting, publish only dist on a stable origin.
 
+## Private Session
+
+From home, choose Private Session and add a fictional INR account nickname. Try a duplicate, cancel or confirm Clear session, or choose Lock and end session. Each tab starts empty. Refreshing, leaving the private route or ten minutes without interaction ends the temporary workspace. Lock is final in this mode. There is no saved copy or recovery. JavaScript cannot guarantee physical erasure of memory.
+
 ## Scope and next step
 
-F0 setup is in place. No bank layout is supported yet. The app accepts no files and saves no workspace, so backup and recovery are unavailable. Never put real statements in this repository. The PDFs in public/demo are generated locally and ignored by Git.
-
-F1–F14 product functionality is pending. F15 has a CI definition only. Next build F1 memory storage with F14 lock and reset boundaries, then F2–F4 shared import and reconciliation. Keep personal persistence disabled until protection and recovery pass review.
+F0 demo downloads and the F1/F14 in-memory foundation are available. There is no personal file picker, supported bank layout, protected vault or backup yet. Never add real statements to this repository. Next implement F2 synthetic text extraction, then mapping and reconciliation. Keep saved imports disabled until protected storage and recovery pass review. Hosted CI and deployment remain pending.
 
 See the [SRS](ArthaTrace-SRS.md), [decisions](docs/decisions.md) and [evidence pack](docs/evidence.md).

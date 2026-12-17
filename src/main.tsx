@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { PrivateSession } from './app/PrivateSession'
+import { createSession } from './app/session'
+import { useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Routes, Route, Link } from 'react-router-dom'
 import { ArrowRight, Download, Fingerprint, LockKeyhole, ChartNoAxesCombined, RotateCcw } from 'lucide-react'
@@ -14,14 +16,16 @@ function Home() {
     </section>
     <aside>
       <small>Personal statements</small>
-      <button disabled><Fingerprint/> Private Session</button>
+      <Link className="action" to="/private"><Fingerprint/> Private Session</Link>
       <button disabled><LockKeyhole/> Create/Open Workspace</button>
-      <p>Coming later. This preview only offers synthetic PDFs. It cannot open or store your financial files.</p>
+      <p>Try temporary account nicknames in this tab. Saved workspaces and personal PDF imports are unavailable.</p>
     </aside>
   </>
 }
 
 function Demo() {
+  const [store] = useState(() => createSession('demo'))
+  useLayoutEffect(() => store.getState().lock, [store])
   const [layout, setLayout] = useState('split')
   return <>
     <section>
@@ -37,7 +41,7 @@ function Demo() {
         <option value="signed">Signed amount</option>
       </select>
       <a className="action" href={'/demo/' + layout + '.pdf'} download>Download PDF <Download size={18}/></a>
-      <button onClick={() => setLayout('split')}><RotateCcw size={17}/> Reset demo</button>
+      <button onClick={() => { void store.getState().reset(); setLayout('split') }}><RotateCcw size={17}/> Reset demo</button>
       <p>Both layouts contain the same fictional transactions. In-app analysis is still in development.</p>
     </aside>
   </>
@@ -45,9 +49,9 @@ function Demo() {
 
 createRoot(document.getElementById('root')!).render(
   <HashRouter>
-    <header><Link to="/"><ChartNoAxesCombined/>ArthaTrace</Link><span>Demo preview</span></header>
+    <header><Link to="/"><ChartNoAxesCombined/>ArthaTrace</Link><span>Local preview</span></header>
     <main><Routes>
-      <Route path="/demo" element={<Demo/>}/>
+      <Route path="/private" element={<PrivateSession/>}/><Route path="/demo" element={<Demo/>}/>
       <Route path="*" element={<Home/>}/>
     </Routes></main>
   </HashRouter>

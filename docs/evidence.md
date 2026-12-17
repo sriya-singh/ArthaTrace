@@ -26,3 +26,13 @@ Codex session. Exact model setting and reasoning effort unavailable. No delibera
 
 For each follow-up record date, feature, stage, sanitized request, model and effort if visible, rationale, changed files, actual results including failures, decisions and commit or PR links.
 Local verification on Node 24.24.0 and npm 11.21.3 — lint, typecheck and production build passed. Chromium passed both Playwright tests at 390 and 1280 px, including layout selection, download filename and reset.
+
+## 2026-12-18 · F1 and F14 · Plan, Build, Test, Document
+
+Request — Implement the next feature after F0. Used Codex repository inspection for SRS boundaries, TypeScript edits for the memory repository and Zustand session, and Playwright virtual time to exercise inactivity without a ten-minute wait. Model setting and reasoning effort unavailable.
+
+Changes — src/application/repository.ts, src/adapters/storage/memory.ts, src/app, main and styles, tests/workspace.test.ts, e2e specs, README and decisions. Replaced the old disabled-private assertion with the saved-workspace guard.
+
+Local verification — lint, typecheck, 17 Vitest tests, production build and five Chromium tests passed. Checked invalid second-row rollback, stale revisions, lock races, duplicate names, clear confirmation, tab isolation, refresh, route changes, idle expiry and empty browser storage at 360 px. Demo tested at 390 and 1280 px.
+
+Pending — encrypted storage, recovery, quota failures, blocked upgrades, shared vault conflicts and migration tests. No personal imports or hosted verification. Next F2 synthetic extraction.
