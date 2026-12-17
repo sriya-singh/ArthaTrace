@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env*
+*.pdf
+*.csv
+*.backup*
+*.zip
+*.log
+private/
+backups/
+traces/
+test-results/
+playwright-report/
+coverage/
+.vscode/
