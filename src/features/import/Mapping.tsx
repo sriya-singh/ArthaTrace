@@ -1,7 +1,7 @@
 import { Approval } from './Approval'
 import { formats, layoutFor, matches, names, preview, suggest, type Layout, type Pages, type Saved } from '@/adapters/pdf/mapping'
 import { settingsOnly, updateDevice, type DeviceFormat } from '@/adapters/storage/formats'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import type { createSession } from '@/app/session'
 import { limits } from '@/adapters/pdf/extract'
@@ -16,6 +16,7 @@ function initial(pages: Pages, saved: Saved[]) {
 }
 
 export function Mapping({fileHash,pages,store,devices,onDevices}: {fileHash:string; devices: DeviceFormat[]; onDevices: (items:DeviceFormat[]) => void; pages: Pages; store: ReturnType<typeof createSession>}) {
+  const dialog = useRef<HTMLDialogElement>(null)
   const saved = useStore(store,s => s.formats)
   const [start] = useState(() => initial(pages,saved))
   const [draft,setDraft] = useState<Layout>(start.draft)
@@ -86,7 +87,31 @@ export function Mapping({fileHash,pages,store,devices,onDevices}: {fileHash:stri
       setFailure(true)
     } finally { setBusy(false) }
   }
+  const reason = result.error || (!draft.date && 'Select a date format in the mapping.') ||
+    (rejected > 0 && rejected+' rejected lines. Check the mapping before importing.') ||
+    (!original.length && (result.issues[0] || 'No transactions detected.'))
   return <div className="mapping">
+    <div className="import-bar">
+      <strong>{original.length || result.rows.length} rows · {pages.length} {pages.length === 1 ? 'page' : 'pages'}</strong>
+      <button onClick={()=>document.getElementById('format-title')?.focus()}>Formats</button>
+      <button className="action" aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>Review import →</button>
+    </div>
+    <dialog ref={dialog} className="approval-dialog" aria-labelledby="import-title">
+      {reason ? <div className="incomplete">
+        <h2 id="import-title">Import needs attention</h2>
+        <p>{reason}</p>
+        <button className="action" onClick={()=>{dialog.current?.close();edit(true)}}>Back to mapping</button>
+      </div> :
+        <Approval key={JSON.stringify(draft)} store={store} fileHash={fileHash} pages={pages}
+          reverse={draft.reverse} rows={original} rejected={rejected} close={()=>dialog.current?.close()}
+          highlight={(sourcePage,line)=>{
+            dialog.current?.close()
+            setPage(sourcePage-1)
+            setFocusLine(line)
+            edit(true)
+            requestAnimationFrame(()=>document.getElementById("source-row")?.scrollIntoView({block:"center"}))
+          }}/>}
+    </dialog>
     <p role="status">{problem ? (result.review.length ? 'Some lines were excluded. Check the mapping and description alignment.' : 'Review mapping before using these rows.') :
       current && !dirty ? 'Using '+current.name+' · v'+current.version :
       start.review && !dirty ? 'No unique saved match. Review the suggested columns.' : 'Check the preview against your statement.'}</p>
@@ -188,16 +213,7 @@ export function Mapping({fileHash,pages,store,devices,onDevices}: {fileHash:stri
       </div>
     </>}
     {result.rows.length > 0 && <Results key={JSON.stringify(draft)+result.rows.length} rows={result.rows} pageCount={pages.length}/>}
-    {draft.date && original.length > 0 && !rejected && <Approval key={JSON.stringify(draft)} store={store}
-      fileHash={fileHash} pages={pages} reverse={draft.reverse} rows={original} rejected={rejected}
-      highlight={(sourcePage,line)=>{
-        setPage(sourcePage-1)
-        setFocusLine(line)
-        edit(true)
-        requestAnimationFrame(()=>document.getElementById("source-row")?.scrollIntoView({block:"center"}))
-      }}/>}
-    {rejected > 0 && <p>{rejected} rejected lines. Import blocked until the statement is complete.</p>}
-    <h2>Statement formats</h2>
+    <h2 id="format-title" tabIndex={-1}>Statement formats</h2>
     <fieldset disabled={busy}>
       <legend>Save location</legend>
       <label><input type="radio" name="scope" checked={!remember} onChange={() => setRemember(false)}/> This session only</label>

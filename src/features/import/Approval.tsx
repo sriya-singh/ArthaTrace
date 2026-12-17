@@ -13,12 +13,14 @@ type Props = {
   rows: Row[]
   reverse: boolean
   rejected: number
+  close: () => void
   highlight: (page:number,line:number) => void
 }
 const labels = {opening:'Opening balance',closing:'Closing balance',credits:'Published credits',debits:'Published debits'}
 
-export function Approval({store,fileHash,pages,rows,reverse,rejected,highlight}:Props) {
+export function Approval({store,fileHash,pages,rows,reverse,rejected,highlight,close}:Props) {
   const {accounts,rows:ledger,batches,revision,commit,mode} = useStore(store)
+  const [nickname,setNickname] = useState('')
   const [account,setAccount] = useState('')
   const accountId = account || (accounts.length === 1 ? accounts[0].id : '')
   const [start,setStart] = useState(mode === 'demo' ? '2026-07-01' : rows[0].date)
@@ -58,7 +60,7 @@ export function Approval({store,fileHash,pages,rows,reverse,rejected,highlight}:
   },[incoming,existing,values,choices,batches,accountId,start,end])
   const coverage = start && end && start<=rows[0].date && end>=rows.at(-1)!.date && start<=end
   const unavailable = report?.statement.status === 'Unavailable'
-  const blocked = !accountId ? 'Add or select an account nickname above.' :
+  const blocked = !accountId ? 'Choose an account or add a nickname.' :
     replay ? 'Already imported for this account. No rows added.' :
     rejected ? 'Resolve excluded lines in the mapping before approval.' :
     !coverage ? 'Coverage must include every posting date.' :
@@ -93,31 +95,49 @@ export function Approval({store,fileHash,pages,rows,reverse,rejected,highlight}:
   }
 
   const location = (r:Movement) => 'Page '+r.source.page+' · line '+r.source.row
-  return <section className="ledger" aria-label="Statement reconciliation">
-    <h2>Check and import</h2>
-    <p>All statement rows are checked before preview filters or overlap decisions. Confirm the dates covered by your PDF.</p>
-    <fieldset disabled={busy}>
-      <div className="options">
-        <label>Ledger account<select aria-label="Ledger account" value={accountId} onChange={e=>{
+  return <section className="approval" aria-label="Statement reconciliation">
+    <div className="approval-top">
+      <div>
+        <small>{mode === 'demo' ? 'Synthetic demo' : 'Private session'} · {pages.length} pages · {incoming.length} transactions</small>
+        <h2 id="import-title">Review import</h2>
+      </div>
+      <button aria-label="Close review" disabled={busy} onClick={close}>×</button>
+    </div>
+    <fieldset className="approval-body" disabled={busy}>
+      <div className="statement-summary">
+        <div className="summary-line">
+          <strong data-state={report?.statement.status}>Statement · {report?.statement.status ?? 'Check amounts'}</strong>
+          <span>{replay ? 'Already in ledger' : candidates.filter(Boolean).length+' possible duplicates'}</span>
+        </div>
+        {report && <dl>{(['credits','debits','net'] as const).map(key=>
+          <div key={key}><dt>{key}</dt><dd>{money(report.statement[key])}</dd></div>
+        )}</dl>}
+      </div>
+      {!accounts.length && <form className="inline-account" autoComplete="off" onSubmit={async event=>{
+        event.preventDefault()
+        if (await store.getState().add(nickname)) setNickname('')
+      }}>
+        <label>New account nickname<input placeholder="e.g. Everyday" required maxLength={40} value={nickname} onChange={e=>setNickname(e.target.value)}/></label>
+        <button disabled={!nickname.trim()}>Add account</button>
+      </form>}
+      <div className="options period">
+        {accounts.length > 0 && <label>Ledger account<select aria-label="Ledger account" value={accountId} onChange={e=>{
           setAccount(e.target.value); setChoices({}); setAck(false)
         }}>
           {!accountId && <option value="">Choose account</option>}
           {accounts.map(a=><option key={a.id} value={a.id}>{a.alias}</option>)}
-        </select></label>
+        </select></label>}
         <label>Coverage start<input type="date" value={start} onChange={e=>{setStart(e.target.value);setComplete(false)}}/></label>
         <label>Coverage end<input type="date" value={end} onChange={e=>{setEnd(e.target.value);setComplete(false)}}/></label>
       </div>
-      <label><input type="checkbox" checked={complete} onChange={e=>setComplete(e.target.checked)}/> Statement covers this entire period</label>
-      <p>Enter missing balances and published totals if available. Leave unavailable values blank. Zero is a reported value.</p>
-      <div className="options">{(Object.keys(labels) as (keyof typeof labels)[]).map(field =>
+      <label className="check"><input type="checkbox" checked={complete} onChange={e=>setComplete(e.target.checked)}/> Statement covers this entire period</label>
+      <div className="options amounts">{(Object.keys(labels) as (keyof typeof labels)[]).map(field =>
         <label key={field}>{labels[field]} ₹
-          <input autoComplete="off" placeholder="Unavailable" readOnly={!!detected[field]} value={values[field]}
+          <input autoComplete="off" placeholder="If available" readOnly={!!detected[field]} value={values[field]}
             onChange={e=>{setValues({...values,[field]:e.target.value});setAck(false)}}/>
         </label>)}</div>
-      <p>{pages.length} pages · {incoming.length} parsed · {rejected} rejected · {candidates.filter(Boolean).length} possible duplicates</p>
+      <p>Leave missing amounts blank. Preview filters do not limit the import.</p>
       {report && <>
-        <h3>Statement · {rejected ? 'Incomplete' : report.statement.status}</h3>
-        <p>Credits {money(report.statement.credits)} · Debits {money(report.statement.debits)} · Net {money(report.statement.net)}</p>
         {report.statement.differences.map((d,i)=><div className="mismatch" key={i}>
           <strong>{d.label}</strong> · Expected {money(d.expected)} · Reported {money(d.reported)} · Difference {money(d.delta)}
           {d.index !== undefined && <button onClick={()=>{
@@ -125,7 +145,7 @@ export function Approval({store,fileHash,pages,rows,reverse,rejected,highlight}:
             highlight(source.page,source.row)
           }}>Show {location(incoming[d.index])}</button>}
         </div>)}
-        {unavailable && <label><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>
+        {unavailable && <label className="check"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>
           I understand that missing balances prevent full verification.</label>}
       </>}
       {!replay && candidates.some(Boolean) && <div className="overlaps">
@@ -148,9 +168,11 @@ export function Approval({store,fileHash,pages,rows,reverse,rejected,highlight}:
           {location(report.merged[d.index!])} · Expected {money(d.expected)} · Reported {money(d.reported)} · Difference {money(d.delta)}
         </p>)}
       </>}
-      <p role="status">{blocked || 'Approval adds selected rows to this session only. Refresh or lock clears the ledger.'}</p>
+    </fieldset>
+    <div className="approval-bottom">
+      <p role="status">{blocked || "Session only. Refreshing or locking clears the ledger."}</p>
       {failed && <p role="alert">Import failed. Check the current workspace and retry.</p>}
       <button className="action" disabled={!!blocked || busy} onClick={approve}>{busy ? 'Committing…' : 'Approve and commit'}</button>
-    </fieldset>
+    </div>
   </section>
 }

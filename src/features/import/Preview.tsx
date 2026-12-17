@@ -64,6 +64,7 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
       session.setFormats([...session.formats.filter(s => !s.device),...compatible.map(s => ({...s,device:true}))])
       setFileHash(hash)
       setPages(result)
+      requestAnimationFrame(()=>document.querySelector(".import-bar")?.scrollIntoView({block:"start"}))
     } catch (issue) {
       if (!signal.aborted) setError(issue instanceof PreviewError ? issue.message : 'Could not open this file. Try again.')
     } finally {
@@ -76,8 +77,8 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
 
   return <section className="preview" aria-label="PDF preview" data-revision={revision}>
     <small>{layout ? 'Synthetic statement' : 'Private session'} · PDF preview</small>
-    <h2>{layout ? 'Read the sample statement' : 'Preview a local statement'}</h2>
-    <p>One password-free INR text PDF · {limits.mib} MiB · {limits.pages} pages · {limits.rows.toLocaleString('en-IN')} rows maximum. Local preview. Only approval adds rows to this session.</p>
+    <h2>{layout ? 'Read the sample statement' : 'Import a local statement'}</h2>
+    <p>One password-free INR text PDF · {limits.mib} MiB · {limits.pages} pages · {limits.rows.toLocaleString('en-IN')} rows maximum. Choose a PDF, check the preview and select Review import to add rows to this session.</p>
     {!ready && !error && <p role="status">Preparing PDF reader…</p>}
     {progress ? <>
       <p role="status">{progress}</p>

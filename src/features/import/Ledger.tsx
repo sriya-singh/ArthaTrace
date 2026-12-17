@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState, useRef } from 'react'
 import { useStore } from 'zustand'
 import type { createSession } from '@/app/session'
 import { money } from '@/domain/ledger/reconcile'
@@ -8,9 +8,11 @@ export type Store = ReturnType<typeof createSession>
 export function Ledger({store}:{store:Store}) {
   const {rows,batches,accounts,undo,error,mode} = useStore(store)
   const [offset,setOffset] = useState(0)
+  const panel = useRef<HTMLElement>(null)
+  useLayoutEffect(()=>{ panel.current?.scrollIntoView({block:"nearest"}) },[batches.length])
   if (!batches.length) return null
   const last = batches.at(-1)!
-  return <section className="ledger" aria-label="Session ledger">
+  return <section ref={panel} className="ledger" aria-label="Session ledger">
     <h2>Session ledger</h2>
     <p role="status">{rows.length} {rows.length === 1 ? 'transaction' : 'transactions'} · {batches.length} {batches.length === 1 ? 'import' : 'imports'} · Cleared on refresh or lock</p>
     {mode === 'demo' && error && <p role="alert">{error}</p>}
