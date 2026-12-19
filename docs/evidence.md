@@ -325,6 +325,10 @@ Fetched all five live public endpoints without keys. The first snapshot spans Ja
 
 Lint, typecheck, 108 unit tests, production build and 60 Chromium tests passed. Browser checks used an alternate preview port 4281 and synthetic statements. F13 opened offline at 360 and 1280 pixels, checked the latest headline, switched to the release archive and applied the current food benchmark locally. Vite still reports a large bundle warning.
 
+## Protected inflation merges
+
+Confirmed the public main rules require the GitHub Actions verify check, up-to-date branches, squash and resolved conversations with zero approvals. YAML parsing and Bash syntax checks passed. Local lint, typecheck, 111 unit tests and production build passed with the existing bundle size warning. Mocked GitHub responses covered pending, failed, skipped, wrong commit, edited PR, advanced base, blocked, closed, draft and successful SHA-bound merges. First browser run reported a pending route from the simulated vault origin test. After waiting for route cleanup all 61 Chromium tests passed. The installation token, hosted PR trigger and actual protected merge need a configured GitHub App and a changed snapshot to verify.
+
 ## Monthly inflation schedule and deployed private import
 
 Validated the monthly cron and manual trigger in the workflow YAML. In fresh Chromium on https://arthatrace.pages.dev/#/private, observed no page requests from synthetic PDF selection through one second after commit. localStorage and sessionStorage entry counts and IndexedDB database count were all zero. This test excludes vault mode, saved layouts, browser cache and other workflows. No application code changed.

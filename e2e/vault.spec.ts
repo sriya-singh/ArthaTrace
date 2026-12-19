@@ -20,6 +20,7 @@ test('F14 enables the production origin and excludes branch previews',async({pag
   await page.reload()
   await unlock(page)
   await expect(page.getByText('Vault unlocked')).toBeVisible()
+  await page.unrouteAll({behavior:'wait'})
 })
 async function create(page:Page,restore=false) {
   await page.getByLabel('New vault passphrase').fill(secret)
