@@ -251,7 +251,15 @@ Use Node 24 and run **npm ci** then **npm run inflation:update**. Review src/con
 4. Under Settings > General > Pull Requests, enable **Allow squash merging**. Under Settings > Secrets and variables > Actions > Variables, add a repository variable named **INFLATION_AUTO_MERGE** with value **true**. Remove it or set it to false to return to draft-only mode. Close or merge existing inflation drafts before enabling.
 5. Register a private GitHub App at https://github.com/settings/apps/new with a unique name and the repository URL as homepage. Disable webhooks, leave callbacks blank and grant only Pull requests read and write plus automatic Metadata read. Install it on ArthaTrace only. Copy its Client ID to the Actions repository variable INFLATION_APP_CLIENT_ID. Generate a private key in the app settings. Store the entire PEM including both boundary lines as the Actions repository secret INFLATION_APP_PRIVATE_KEY. Keep the key outside the repository and never share it. Both values are required even for draft PRs.
 6. Keep the main ruleset active with zero required approvals, resolved conversations, squash merging and the up-to-date verify check from GitHub Actions. No bypass or native auto-merge setting is needed. After local candidate checks, the refresh waits about 20 minutes for the Checks PR run and verify job on the tested commit. GitHub must report a clean merge state. Changed commits, an advanced base, failed checks or a timeout leave the PR for manual handling. Close stale PRs and rerun from main to regenerate. The workflow never merges an existing PR.
-7. Enable GitHub Actions failure notifications. Review flagged drafts against the five official sources. Cloudflare Pages follows main directly. A no-change run verifies the data fetch only. The first changed snapshot exercises the App and protected merge.
+7. Enable GitHub Actions failure notifications. Review flagged drafts against the five official sources. Cloudflare Pages follows main directly. An ordinary no-change run verifies the data fetch only.
+
+#### Test the bot and protected merge on demand
+
+After merging this workflow into main, select **Actions > Refresh inflation > Run workflow**, choose main and check **Test bot and automatic merging**. This creates a real pull request and production deployment. Leave the option unchecked for normal updates. The monthly schedule never selects it.
+
+The test requires the configured GitHub App, automatic merging enabled, no pending inflation PR and identical validated observations from all five providers. If rates differ, run a normal refresh first. A test updates only the UTC verifiedAt timestamp in src/content/inflation.json. The original fetched date and every financial observation stay unchanged. A subsequent real update clears the previous verification timestamp.
+
+Follow the PR link in the run summary. Check the single-file timestamp diff, the successful verify job and the merged status. Compare the squash commit with the production deployment in Cloudflare Pages. The workflow confirms the merge, while Cloudflare reports deployment separately. A missing PR or skipped merge step does not establish success.
 
 The five URLs and series identifiers are in src/domain/inflation.ts. No personal records enter the refresh. Archived bulletin excerpts in src/content/events remain separately reviewed.
 

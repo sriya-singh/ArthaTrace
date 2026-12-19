@@ -1,5 +1,5 @@
 import {test,expect} from 'vitest'
-import {annual,changed,normalize,reviewReasons} from '../scripts/inflation'
+import {annual,changed,normalize,reviewReasons,verifyUnchanged} from '../scripts/inflation'
 import {snapshot} from '../src/domain/inflation'
 
 const category=(index:Record<string,number>)=>({category:{index}})
@@ -19,6 +19,23 @@ const data={
   ])}}]
 }
 const feed=normalize(data,'2026-11-20')
+test('manual verification changes only the timestamp and can repeat on the same day',()=>{
+  const date=new Date('2026-11-21T04:23:00Z')
+  const live={...feed,fetched:'2026-11-21'}
+  const first=verifyUnchanged(live,feed,date)
+  expect(first).toEqual({...feed,verifiedAt:date.toISOString()})
+  expect(reviewReasons(first,feed)).toEqual([])
+  expect(changed(live,first)).toBe(false)
+  expect(verifyUnchanged(live,first,new Date(+date+1000)).rows).toEqual(feed.rows)
+  expect(()=>verifyUnchanged(live,first,date)).toThrow()
+})
+test('test mode rejects even minor revisions, missing snapshots and stale feeds',()=>{
+  const revised=structuredClone(feed)
+  revised.rows[0].food++
+  expect(()=>verifyUnchanged(revised,feed,new Date())).toThrow()
+  expect(()=>verifyUnchanged(feed,undefined,new Date())).toThrow()
+  expect(()=>verifyUnchanged({...feed,fetched:'2027-04-01'},feed,new Date())).toThrow()
+})
 test('F13 only permits routine changes relative to published observations',()=>{
   expect(reviewReasons(feed)).toHaveLength(1)
   const old=structuredClone(feed)
