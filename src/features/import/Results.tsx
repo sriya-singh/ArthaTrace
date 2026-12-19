@@ -1,3 +1,4 @@
+import { fuzzy } from '@/domain/merchantNames'
 import { useMemo, useState } from 'react'
 import { parsePaise } from '@/domain/money/parse'
 import type { Row } from '@/adapters/pdf/rows'
@@ -11,8 +12,7 @@ function filterRows(rows: Row[], filter: typeof empty) {
     const max = filter.max.trim() ? parsePaise(filter.max) : Number.MAX_SAFE_INTEGER
     if (min < 0 || max < min) return {matches:[],error:'Use a nonnegative minimum and a maximum at least as large.'}
     if (filter.from && filter.to && filter.from > filter.to) return {matches:[],error:'Start date must precede or equal the end date.'}
-    const matches = rows.filter(row => {
-      if (query && ![row.description,row.reference].some(v => v?.toLowerCase().replace(/\s+/g,' ').includes(query))) return false
+    const matches = fuzzy(rows,query,r=>[r.description,r.reference]).filter(row => {
       if (filter.page && !row.tokens.some(t => t.page === Number(filter.page))) return false
       if ((filter.from && row.date < filter.from) || (filter.to && row.date > filter.to)) return false
       if (!filter.direction && !filter.min && !filter.max) return true
