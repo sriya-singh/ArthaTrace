@@ -325,6 +325,10 @@ Fetched all five live public endpoints without keys. The first snapshot spans Ja
 
 Lint, typecheck, 108 unit tests, production build and 60 Chromium tests passed. Browser checks used an alternate preview port 4281 and synthetic statements. F13 opened offline at 360 and 1280 pixels, checked the latest headline, switched to the release archive and applied the current food benchmark locally. Vite still reports a large bundle warning.
 
+## Manual automation test mode
+
+Ran the updater against all five live feeds using a temporary copy of the published snapshot. It emitted routine=true and only verifiedAt changed. YAML parsing, Bash syntax, lint, typecheck, 113 unit tests, production build and 61 Chromium tests passed. The existing bundle size warning remains. Tests cover repeat verification, stale feeds and revised observations. Actual App authentication, protected merge and deployment require a manual run after setup merges into main.
+
 ## Protected inflation merges
 
 Confirmed the public main rules require the GitHub Actions verify check, up-to-date branches, squash and resolved conversations with zero approvals. YAML parsing and Bash syntax checks passed. Local lint, typecheck, 111 unit tests and production build passed with the existing bundle size warning. Mocked GitHub responses covered pending, failed, skipped, wrong commit, edited PR, advanced base, blocked, closed, draft and successful SHA-bound merges. First browser run reported a pending route from the simulated vault origin test. After waiting for route cleanup all 61 Chromium tests passed. The installation token, hosted PR trigger and actual protected merge need a configured GitHub App and a changed snapshot to verify.

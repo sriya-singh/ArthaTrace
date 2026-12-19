@@ -14,6 +14,7 @@ export function canadaUrl(date:string){
 const rate=z.int().min(-10000).max(10000)
 export const snapshot=z.strictObject({
   fetched:z.iso.date(),
+  verifiedAt:z.iso.datetime().optional(),
   rows:z.array(z.strictObject({
     period:z.string().regex(/^20\d\d-(0[1-9]|1[012])$/),
     india:rate,food:rate,us:rate.nullable(),uk:rate,euro:rate,canada:rate

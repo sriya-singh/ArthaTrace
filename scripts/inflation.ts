@@ -99,6 +99,14 @@ export function reviewReasons(next:Snapshot,old?:Snapshot):string[]{
   return reasons
 }
 
+export function verifyUnchanged(next:Snapshot,old:Snapshot|undefined,now:Date){
+  if(!old || changed(next,old)) throw Error('Rates differ or snapshot missing. Run a normal refresh first.')
+  const verifiedAt=now.toISOString()
+  if(next.fetched<old.fetched || (old.verifiedAt && verifiedAt<=old.verifiedAt))
+    throw Error('Verification time must advance')
+  return snapshot.parse({...old,verifiedAt})
+}
+
 export async function download(fetched:string){
   const data={} as Payload
   await Promise.all((Object.keys(sources) as (keyof Payload)[]).map(async key=>{

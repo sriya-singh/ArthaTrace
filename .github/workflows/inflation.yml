@@ -1,6 +1,11 @@
 name: Refresh inflation
 on:
   workflow_dispatch:
+    inputs:
+      test_automation:
+        description: 'Test bot and automatic merging (real timestamp-only PR and deployment)'
+        type: boolean
+        default: false
   schedule:
     # 09:53 IST on the 28th of each month
     - cron: '23 4 28 * *'
@@ -16,11 +21,25 @@ jobs:
     if: github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      INFLATION_TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test_automation == true }}
+      UPDATE_TITLE: ${{ github.event_name == 'workflow_dispatch' && inputs.test_automation == true && 'Test inflation automation (verification timestamp only)' || 'Refresh official inflation rates' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Check automation test prerequisites
+        if: env.INFLATION_TEST_MODE == 'true'
+        env:
+          ENABLED: ${{ vars.INFLATION_AUTO_MERGE }}
+          CLIENT_ID: ${{ vars.INFLATION_APP_CLIENT_ID }}
+          HAS_KEY: ${{ secrets.INFLATION_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [[ "$ENABLED" != true || -z "$CLIENT_ID" || "$HAS_KEY" != true ]]; then
+            echo "::error::Enable INFLATION_AUTO_MERGE and configure INFLATION_APP_CLIENT_ID and INFLATION_APP_PRIVATE_KEY."
+            exit 1
+          fi
       - run: npm ci --ignore-scripts
       - id: refresh
         run: npm run inflation:update
@@ -28,6 +47,13 @@ jobs:
         id: data
         run: |
           git add -- src/content/inflation.json
+          if [[ "$INFLATION_TEST_MODE" == true ]]; then
+            git show HEAD:src/content/inflation.json | jq -S 'del(.verifiedAt)' > "$RUNNER_TEMP/before.json"
+            git show :src/content/inflation.json | jq -S 'del(.verifiedAt)' > "$RUNNER_TEMP/after.json"
+            cmp "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json"
+            git show :src/content/inflation.json | jq -e '.verifiedAt | type == "string"'
+            if git diff --cached --quiet; then exit 1; fi
+          fi
           if ! git diff --cached --quiet; then
             test "$(git diff --cached --name-only)" = src/content/inflation.json
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -55,13 +81,14 @@ jobs:
           pending=$(gh api --paginate "$repo/pulls?state=open&per_page=100" --jq '.[] | select(.head.repo.full_name == .base.repo.full_name and (.head.ref | startswith("codex/inflation-"))) | .html_url')
           if [[ -n "$pending" ]]; then
             echo "Pending review: $pending" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$INFLATION_TEST_MODE" == true ]]; then exit 1; fi
             exit 0
           fi
           branch="codex/inflation-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
-          git commit -m "Refresh official inflation observations" -- src/content/inflation.json
+          git commit -m "$UPDATE_TITLE" -- src/content/inflation.json
           sha=$(git rev-parse HEAD)
           test "$(git rev-parse HEAD^)" = "$GITHUB_SHA"
           test "$(git diff --name-only "$GITHUB_SHA" HEAD)" = src/content/inflation.json
@@ -92,7 +119,7 @@ jobs:
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           url=$(gh api --method POST "repos/$GITHUB_REPOSITORY/pulls" --jq '.html_url' \
             -f base="$GITHUB_REF_NAME" -f head="$BRANCH" -F draft="$draft" \
-            -f title="Refresh official inflation rates" \
+            -f title="$UPDATE_TITLE" \
             -f body="Annual rates in basis points. [Validation report and tests]($run). Automatic merge eligible: $AUTO.")
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
           if [[ "$ROUTINE" != true ]]; then

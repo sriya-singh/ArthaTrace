@@ -276,6 +276,10 @@ Opt in with INFLATION_AUTO_MERGE=true. Only the numerical snapshot can merge. Co
 
 The protected branch supersedes the immediate merge above. A private App with only PR write access opens the PR to trigger the normal pull_request checks. The workflow token pushes the candidate and requests a SHA-bound squash only after the matching Checks run and verify job pass and GitHub reports clean status. No approval, bypass, queued merge or privileged execution of PR code is added. Keep the App key outside the repository. An open review from another fork cannot suppress a refresh.
 
+### Manual verification of the protected merge
+
+Only an explicit workflow dispatch on the default branch may request a timestamp-only update. Reuse the live feeds, validation, branch, App, checks and exact-commit merge path. Reject differing observations and independently compare the staged JSON with HEAD after removing verifiedAt. This records a real verification time and leaves the original download date intact. No synthetic rates or branch protection exceptions are used.
+
 ## F13 official inflation snapshots
 
 Use a scheduled review PR to separate public data collection from private offline use. Show up to twelve months shared by MoSPI, ONS, Eurostat and Statistics Canada. BLS CPI-U lacks some calendar comparisons. Keep those observations unavailable and never substitute zero or an adjacent month. US and Canadian annual rates use the index divided by its value twelve months earlier, minus one, rounded to tenths of a percent. The other three providers supply annual rates directly. The MoSPI 2024 food and beverages division differs from archived CFPI. Keep their chart series separate. Never generate commentary or review dates from a feed.
