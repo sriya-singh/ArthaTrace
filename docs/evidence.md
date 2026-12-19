@@ -324,3 +324,7 @@ Lint, typecheck, 109 unit tests, build and 60 Chromium tests passed with synthet
 Fetched all five live public endpoints without keys. The first snapshot spans January to November 2026. October US annual change is unavailable. A repeat call returned No changes. Checked workflow YAML syntax locally. GitHub scheduling, permissions, draft creation and deployment remain untested because this workspace has no remote.
 
 Lint, typecheck, 108 unit tests, production build and 60 Chromium tests passed. Browser checks used an alternate preview port 4281 and synthetic statements. F13 opened offline at 360 and 1280 pixels, checked the latest headline, switched to the release archive and applied the current food benchmark locally. Vite still reports a large bundle warning.
+
+## Monthly inflation schedule and deployed private import
+
+Validated the monthly cron and manual trigger in the workflow YAML. In fresh Chromium on https://arthatrace.pages.dev/#/private, observed no page requests from synthetic PDF selection through one second after commit. localStorage and sessionStorage entry counts and IndexedDB database count were all zero. This test excludes vault mode, saved layouts, browser cache and other workflows. No application code changed.

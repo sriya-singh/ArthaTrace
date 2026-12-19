@@ -2,7 +2,8 @@ name: Refresh inflation
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 4 * * *'
+    # 09:53 IST on the 28th of each month
+    - cron: '23 4 28 * *'
 
 concurrency: refresh-inflation
 permissions:
