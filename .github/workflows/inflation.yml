@@ -8,13 +8,14 @@ on:
 concurrency: refresh-inflation
 permissions:
   contents: write
-  pull-requests: write
+  pull-requests: read
+  actions: read
 
 jobs:
   refresh:
     if: github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,17 +43,16 @@ jobs:
           npm run build
           npx playwright install --with-deps chromium
           npm run e2e
-      - name: Publish verified candidate
+      - name: Push verified candidate
+        id: candidate
         if: steps.data.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          AUTO: ${{ vars.INFLATION_AUTO_MERGE == 'true' && steps.refresh.outputs.routine == 'true' }}
-          ROUTINE: ${{ steps.refresh.outputs.routine }}
           BLOB: ${{ steps.data.outputs.blob }}
         run: |
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
-          pending=$(gh api --paginate "$repo/pulls?state=open&per_page=100" --jq '.[] | select(.head.ref | startswith("codex/inflation-")) | .html_url')
+          pending=$(gh api --paginate "$repo/pulls?state=open&per_page=100" --jq '.[] | select(.head.repo.full_name == .base.repo.full_name and (.head.ref | startswith("codex/inflation-"))) | .html_url')
           if [[ -n "$pending" ]]; then
             echo "Pending review: $pending" >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -67,12 +67,33 @@ jobs:
           test "$(git diff --name-only "$GITHUB_SHA" HEAD)" = src/content/inflation.json
           test "$(git rev-parse HEAD:src/content/inflation.json)" = "$BLOB"
           git push origin "$branch"
-          flags=()
-          if [[ "$AUTO" != true ]]; then flags+=(--draft); fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Get a short-lived PR token for this repository
+        if: steps.candidate.outputs.sha != ''
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.INFLATION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.INFLATION_APP_PRIVATE_KEY }}
+          permission-pull-requests: write
+      - name: Open PR with the App so GitHub starts Checks automatically
+        if: steps.candidate.outputs.sha != ''
+        id: publish
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          AUTO: ${{ vars.INFLATION_AUTO_MERGE == 'true' && steps.refresh.outputs.routine == 'true' }}
+          ROUTINE: ${{ steps.refresh.outputs.routine }}
+          BRANCH: ${{ steps.candidate.outputs.branch }}
+        run: |
+          set -euo pipefail
+          draft=true
+          if [[ "$AUTO" == true ]]; then draft=false; fi
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          url=$(gh pr create "${flags[@]}" --base "$GITHUB_REF_NAME" --head "$branch" \
-            --title "Refresh official inflation rates" \
-            --body "Annual rates in basis points. [Validation report and tests]($run). Automatic merge eligible: $AUTO.")
+          url=$(gh api --method POST "repos/$GITHUB_REPOSITORY/pulls" --jq '.html_url' \
+            -f base="$GITHUB_REF_NAME" -f head="$BRANCH" -F draft="$draft" \
+            -f title="Refresh official inflation rates" \
+            -f body="Annual rates in basis points. [Validation report and tests]($run). Automatic merge eligible: $AUTO.")
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
           if [[ "$ROUTINE" != true ]]; then
             echo "::error::Unusual inflation change. Review the draft at $url"
@@ -82,12 +103,16 @@ jobs:
             echo "::warning::Human review required for $url"
             exit 0
           fi
-          pr="$repo/pulls/${url##*/}"
-          gh api "$pr" | jq -e --arg sha "$sha" '
-            .head.sha == $sha and .base.sha == env.GITHUB_SHA and
-            .base.ref == env.GITHUB_REF_NAME and .changed_files == 1 and
-            .draft == false and .state == "open"' > /dev/null
-          gh api --method PUT "$pr/merge" -f sha="$sha" -f merge_method=squash | jq -e '.merged == true'
+          echo "number=${url##*/}" >> "$GITHUB_OUTPUT"
+      - name: Wait for protected-branch checks and squash the exact tested commit
+        if: steps.publish.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.publish.outputs.number }}
+          CANDIDATE_SHA: ${{ steps.candidate.outputs.sha }}
+          CANDIDATE_BRANCH: ${{ steps.candidate.outputs.branch }}
+        run: |
+          node scripts/merge-inflation.ts
           echo "Merged verified snapshot." >> "$GITHUB_STEP_SUMMARY"
       - name: Report failed update
         if: failure()

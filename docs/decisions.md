@@ -272,6 +272,10 @@ Compare annual headline rates for the same month across five economies. Keep foo
 
 Opt in with INFLATION_AUTO_MERGE=true. Only the numerical snapshot can merge. Compare new readings to the last published month and revisions to their original month. Changes exceeding 200 and 50 basis points respectively require review. These are operational thresholds chosen for this app. Missing comparisons, unexpected month sequences, first snapshots and backwards fetch dates also require review. Invalid or stale feeds fail before publication. Verify the exact file and commit, check the PR base and request a SHA-bound squash merge immediately. Never queue a later merge of potentially edited content. Keep all editorial changes under human review.
 
+### Protected main
+
+The protected branch supersedes the immediate merge above. A private App with only PR write access opens the PR to trigger the normal pull_request checks. The workflow token pushes the candidate and requests a SHA-bound squash only after the matching Checks run and verify job pass and GitHub reports clean status. No approval, bypass, queued merge or privileged execution of PR code is added. Keep the App key outside the repository. An open review from another fork cannot suppress a refresh.
+
 ## F13 official inflation snapshots
 
 Use a scheduled review PR to separate public data collection from private offline use. Show up to twelve months shared by MoSPI, ONS, Eurostat and Statistics Canada. BLS CPI-U lacks some calendar comparisons. Keep those observations unavailable and never substitute zero or an adjacent month. US and Canadian annual rates use the index divided by its value twelve months earlier, minus one, rounded to tenths of a percent. The other three providers supply annual rates directly. The MoSPI 2024 food and beverages division differs from archived CFPI. Keep their chart series separate. Never generate commentary or review dates from a feed.
