@@ -9,7 +9,7 @@ async function setup() {
   const batch = { id: 'batch', accountId }
   const row = {
     id: 'tx', accountId, batchId: batch.id, postedOn: '2026-10-01',
-    amountPaise: -50000, currency: 'INR', kind: 'expense', fingerprint: 'test',
+    amountPaise: -50000, currency: 'INR', fingerprint: 'test',
     source: { format: 'pdf', row: 1 }, classification: { via: 'unknown', confirmed: false },
     reviewReasons: [] as string[],
   } as const
@@ -40,7 +40,7 @@ test('feedback blocks destructive undo, candidates are immutable and clear remov
   const { repo, batch, row } = await setup()
   await repo.commitBatch(1, batch, [row])
   await repo.saveTemplate(2, {id:'layout'})
-  await repo.saveMerchant(3, {id:'merchant'})
+  await repo.saveMerchant(3, {id:'merchant',name:'Test market',categoryId:'Groceries',aliases:[],enabled:true,train:false,version:1})
   await repo.recordFeedback(4, {id:'label', txId:row.id})
   await expect(repo.undoBatch(5, batch.id)).rejects.toThrow('feedback')
   await repo.saveCandidate(5, {id:'model'})
