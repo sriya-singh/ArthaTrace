@@ -1,0 +1,104 @@
+{
+  "fetched": "2026-12-19",
+  "rows": [
+    {
+      "period": "2026-11",
+      "india": 617,
+      "food": 864,
+      "us": 370,
+      "uk": 360,
+      "euro": 370,
+      "canada": 240
+    },
+    {
+      "period": "2026-10",
+      "india": 609,
+      "food": 851,
+      "us": null,
+      "uk": 360,
+      "euro": 400,
+      "canada": 310
+    },
+    {
+      "period": "2026-09",
+      "india": 554,
+      "food": 736,
+      "us": 370,
+      "uk": 350,
+      "euro": 380,
+      "canada": 310
+    },
+    {
+      "period": "2026-08",
+      "india": 483,
+      "food": 568,
+      "us": 340,
+      "uk": 310,
+      "euro": 320,
+      "canada": 300
+    },
+    {
+      "period": "2026-07",
+      "india": 445,
+      "food": 524,
+      "us": 340,
+      "uk": 290,
+      "euro": 290,
+      "canada": 300
+    },
+    {
+      "period": "2026-06",
+      "india": 438,
+      "food": 505,
+      "us": 350,
+      "uk": 260,
+      "euro": 280,
+      "canada": 280
+    },
+    {
+      "period": "2026-05",
+      "india": 393,
+      "food": 455,
+      "us": 420,
+      "uk": 280,
+      "euro": 320,
+      "canada": 320
+    },
+    {
+      "period": "2026-04",
+      "india": 348,
+      "food": 401,
+      "us": 380,
+      "uk": 280,
+      "euro": 300,
+      "canada": 280
+    },
+    {
+      "period": "2026-03",
+      "india": 340,
+      "food": 371,
+      "us": 330,
+      "uk": 330,
+      "euro": 260,
+      "canada": 240
+    },
+    {
+      "period": "2026-02",
+      "india": 321,
+      "food": 335,
+      "us": 240,
+      "uk": 300,
+      "euro": 190,
+      "canada": 180
+    },
+    {
+      "period": "2026-01",
+      "india": 274,
+      "food": 211,
+      "us": 240,
+      "uk": 300,
+      "euro": 170,
+      "canada": 230
+    }
+  ]
+}
