@@ -1,3 +1,4 @@
+import { MerchantAccess } from '../merchants/Manager'
 import { Ledger } from './Ledger'
 import { compatibleFormats, listFormats, updateDevice, type DeviceFormat } from '@/adapters/storage/formats'
 import { Mapping } from './Mapping'
@@ -19,17 +20,21 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
   const [pages, setPages] = useState<Pages>([])
 
   useLayoutEffect(() => {
+    const unsubscribe = store.subscribe((next,previous)=>{
+      if (next.epoch!==previous.epoch) clear()
+    })
     const instance = prepareWorker()
     worker.current = instance
-    const load = listFormats().then(setDevices).catch(() => setStorageError(true))
+    const load = (store.getState().encrypted ? Promise.resolve(store.getState().layouts) : listFormats()).then(setDevices).catch(() => setStorageError(true))
     Promise.all([instance.promise,load]).then(() => {
       if (!instance.destroyed) setReady(true)
     }).catch(() => setError('PDF reader unavailable. Reload to retry.'))
     return () => {
       active.current?.abort()
+      unsubscribe()
       instance.destroy()
     }
-  }, [])
+  }, [store])
 
   function clear() {
     active.current?.abort()
@@ -76,9 +81,11 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
   }
 
   return <section className="preview" aria-label="PDF preview" data-revision={revision}>
-    <small>{layout ? 'Synthetic statement' : 'Private session'} · PDF preview</small>
-    <h2>{layout ? 'Read the sample statement' : 'Import a local statement'}</h2>
-    <p>One password-free INR text PDF · {limits.mib} MiB · {limits.pages} pages · {limits.rows.toLocaleString('en-IN')} rows maximum. Choose a PDF, check the preview and select Review import to add rows to this session.</p>
+    <small>{layout ? 'Synthetic statement' : 'Choose PDF → Preview → Review import'}</small>
+    <div className="explorer-head"><h2>{layout ? 'Read the sample statement' : 'Import a local statement'}</h2>
+      <MerchantAccess store={store}/>
+    </div>
+    <p>Unlocked INR PDF with selectable text · Up to {limits.mib} MiB, {limits.pages} pages and {limits.rows.toLocaleString('en-IN')} rows</p>
     {!ready && !error && <p role="status">Preparing PDF reader…</p>}
     {progress ? <>
       <p role="status">{progress}</p>
@@ -91,13 +98,15 @@ export function Preview({ layout, revision, store }: { store: ReturnType<typeof 
       }}/>}
     {storageError && <p role="alert">Device formats could not be loaded. Session-only formats are still available.</p>}
     {!pages.length && !progress && devices.length > 0 && <div className="remembered">
-      <h2>Formats on this device</h2>
+      <h2>Formats {store.getState().encrypted ? "in this vault" : "on this device"}</h2>
       <p>Matching formats apply when you open a PDF. No statement is stored.</p>
       {devices.map(d => <div key={d.id}>{d.name} · v{d.version}
         <button onClick={async () => {
           if (!window.confirm("Delete this remembered format from this browser?")) return
           try {
-            await updateDevice(d.id,d.version)
+            if (store.getState().encrypted) {
+              if (!await store.getState().saveLayouts(devices.filter(item=>item.id!==d.id))) throw Error()
+            } else await updateDevice(d.id,d.version)
             setDevices(items => items.filter(item => item.id !== d.id))
             store.getState().setFormats(store.getState().formats.filter(s => s.id !== d.id))
           } catch { setError("Could not delete the format. Reload and try again.") }

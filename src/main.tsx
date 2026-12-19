@@ -1,15 +1,20 @@
+import {PublicContext} from './features/import/EconomicPage'
+import {feed,releases} from './content/releases'
+import {Start,Workspace,screens} from './app/Frame'
+import { VaultPage } from './app/VaultPage'
 import { Preview } from './features/import/Preview'
 import { useStore } from 'zustand'
 import { PrivateSession } from './app/PrivateSession'
 import { createSession } from './app/session'
 import { useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Routes, Route, Link } from 'react-router-dom'
-import { ArrowRight, Download, Fingerprint, LockKeyhole, ChartNoAxesCombined, RotateCcw } from 'lucide-react'
+import { HashRouter, Link, useLocation } from 'react-router-dom'
+import { ArrowRight, Download, Fingerprint, LockKeyhole, RotateCcw } from 'lucide-react'
 import './style.css'
 
 function Home() {
-  return <>
+  useLayoutEffect(()=>{window.scrollTo(0,0)},[])
+  return <Start>
     <section>
       <small>Personal finance · India</small>
       <h1>Where did your<br/>surplus go?</h1>
@@ -19,10 +24,20 @@ function Home() {
     <aside>
       <small>Personal statements</small>
       <Link className="action" to="/private"><Fingerprint/> Private Session</Link>
-      <button disabled><LockKeyhole/> Create/Open Workspace</button>
-      <p>Preview a text PDF in this tab. Saved workspaces are unavailable.</p>
+      <p>Temporary ledger. Cleared on refresh.</p>
+      <Link className="action" to="/vault"><LockKeyhole/> Encrypted vault</Link>
+      <p>Save and restore locally · Synthetic preview only</p>
     </aside>
-  </>
+  </Start>
+}
+
+function ContextPage() {
+  useLayoutEffect(()=>{window.scrollTo(0,0)},[])
+  return <Start>
+    <section className="economic econ-page" aria-label="Economic context">
+      <PublicContext feed={feed} records={releases}/>
+    </section>
+  </Start>
 }
 
 function Demo() {
@@ -30,7 +45,7 @@ function Demo() {
   useLayoutEffect(() => store.getState().lock, [store])
   const revision = useStore(store, state => state.revision)
   const [layout, setLayout] = useState('split')
-  return <>
+  return <Workspace store={store}>
     <section>
       <small>Synthetic demo · July – December 2026</small>
       <h1>Asha’s salary<br/>account</h1>
@@ -47,16 +62,22 @@ function Demo() {
       <button onClick={() => { void store.getState().reset(); setLayout('split') }}><RotateCcw size={17}/> Reset demo</button>
       <p>Both layouts contain the same fictional transactions. Rows are shown before reconciliation.</p>
     </aside>
-    <Preview store={store} key={layout + revision} layout={layout} revision={revision}/>
-  </>
+    <Preview store={store} key={layout} layout={layout} revision={revision}/>
+  </Workspace>
+}
+
+function WorkspaceRoute() {
+  const {pathname,state}=useLocation()
+  if(pathname==='/context') return <ContextPage/>
+  const workspace=screens.includes(pathname)?state?.workspace??'/private':pathname
+  if(workspace==='/vault') return <VaultPage/>
+  if(workspace==='/private') return <PrivateSession/>
+  if(workspace==='/demo') return <Demo/>
+  return <Home/>
 }
 
 createRoot(document.getElementById('root')!).render(
   <HashRouter>
-    <header><Link to="/"><ChartNoAxesCombined/>ArthaTrace</Link><span>Local preview</span></header>
-    <main><Routes>
-      <Route path="/private" element={<PrivateSession/>}/><Route path="/demo" element={<Demo/>}/>
-      <Route path="*" element={<Home/>}/>
-    </Routes></main>
+    <WorkspaceRoute/>
   </HashRouter>
 )

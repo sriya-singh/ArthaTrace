@@ -4,7 +4,7 @@ for (const width of [390, 1280]) {
   test('demo at width ' + width, async ({ page }) => {
     await page.setViewportSize({width,height:844})
     await page.goto('/')
-    await expect(page.getByText('Create/Open Workspace')).toBeDisabled()
+    await expect(page.getByRole('link',{name:'Encrypted vault'})).toBeVisible()
     await page.getByText('Explore Demo').click()
     await expect(page.getByText(/Synthetic demo/)).toBeVisible()
     const layout = page.getByLabel('Statement layout')

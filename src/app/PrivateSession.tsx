@@ -1,3 +1,6 @@
+import {Start,Workspace} from './Frame'
+import { Backup } from './Backup'
+import type { Vault } from '@/adapters/storage/vault'
 import { Preview } from '../features/import/Preview'
 import { useLayoutEffect, useState } from 'react'
 import { useStore } from 'zustand'
@@ -7,9 +10,9 @@ import { createSession } from './session'
 
 const timeout = 10 * 60 * 1000
 
-export function PrivateSession() {
-  const [store] = useState(() => createSession('private'))
-  const { accounts, epoch, revision, mode, lock, add, reset, error } = useStore(store)
+export function PrivateSession({active,onLocked}:{active?:{vault:Vault,store:ReturnType<typeof createSession>},onLocked?:()=>void}) {
+  const [store] = useState(() => active?.store ?? createSession('private'))
+  const { accounts, revision, mode, lock, add, reset, error } = useStore(store)
   const [alias, setAlias] = useState('')
 
   useLayoutEffect(() => {
@@ -42,43 +45,55 @@ export function PrivateSession() {
     }
   }, [lock])
 
-  if (mode === 'locked') return <section>
+  useLayoutEffect(()=>{
+    if (mode==='locked') onLocked?.()
+  },[mode,onLocked])
+  if (mode === 'locked') return <Start><section>
     <small>Private session</small>
     <h1 role="status">Session ended</h1>
     <p>This tab’s temporary workspace has been cleared. There is no saved copy to unlock.</p>
     <Link to="/" className="action">Back to start</Link>
-  </section>
+  </section></Start>
 
-  return <>
+  return <Workspace store={store}>
     <section>
-      <small>Private session · This tab only</small>
+      {active ? <>
+      <small>Vault · {active.vault.id.slice(0,8)} · Synthetic data only</small>
+      <h1>Vault unlocked</h1>
+      <p>Accounts and approved imports save automatically. Locks on refresh, leaving or 10 minutes idle.</p>
+      <button className="session-lock" onClick={lock}><LockKeyhole size={18}/> Lock vault</button>
+      <Backup vault={active.vault}/>
+      </> : <>
+      <small>This tab only</small>
       <h1>Private workspace</h1>
-      <p>Import a PDF below. Refreshing, leaving, locking or 10 minutes of inactivity clears the ledger. Remembered formats remain.</p>
-      <button className="action" onClick={() => { setAlias(''); lock() }}><LockKeyhole size={18}/> Lock and end session</button>
+      <p>Refresh, leave, lock or stay idle for 10 minutes to clear this session. Remembered formats remain.</p>
+      <button className="session-lock" onClick={() => { setAlias(''); lock() }}><LockKeyhole size={18}/> Lock and end session</button></>}
     </section>
-    <aside>
+    <aside className="accounts">
+      <h2>{active ? "Vault accounts" : "Session accounts"}</h2>
+      <p id="hint">Choose where transactions go in <strong>Review import</strong>. Add a nickname here or there. Never enter account numbers.</p>
       <form autoComplete="off" onSubmit={async event => {
         event.preventDefault()
         if (await add(alias)) setAlias('')
       }}>
-        <label htmlFor="alias">Account nickname</label>
+        <label htmlFor="alias">Account nickname
         <input id="alias" placeholder="e.g. Everyday spending" required maxLength={40}
           value={alias} onChange={event => setAlias(event.target.value)} aria-describedby="hint"/>
-        <p id="hint">Use a fictional nickname only. No account numbers. No statements are saved after this session.</p>
+        </label>
         <button className="action" disabled={!alias.trim()}>Add account <Plus size={18}/></button>
       </form>
       {error && <p role="alert">{error}</p>}
       <div aria-live="polite">
         {accounts.length ? <ul>{accounts.map(account =>
-          <li key={account.id}>{account.alias} <strong>INR</strong></li>)}</ul> : <p>No accounts in this session.</p>}
+          <li key={account.id}>{account.alias} <strong>INR</strong></li>)}</ul> : <p>{active ? "No accounts in this vault." : "No accounts in this session."}</p>}
       </div>
-      {accounts.length > 0 && <button onClick={() => {
+      {!active && accounts.length > 0 && <button onClick={() => {
         if (window.confirm('Clear the session ledger, accounts, preview and temporary formats? Remembered formats will remain.')) {
           setAlias('')
           void reset()
         }
       }}><Trash2 size={17}/> Clear session</button>}
     </aside>
-    <Preview store={store} key={epoch} revision={revision}/>
-  </>
+    <Preview store={store} revision={revision}/>
+  </Workspace>
 }
