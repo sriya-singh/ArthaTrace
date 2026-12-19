@@ -1,0 +1,32 @@
+import {transactions} from './workspace'
+import {test,expect} from '@playwright/test'
+for (const width of [360,1280]) test('cash, split, category filter and undo at '+width,async({page})=>{
+  await page.setViewportSize({width,height:720})
+  await page.goto('/#/private')
+  await transactions(page)
+  await page.getByText('Add cash entry').click({timeout:5000})
+  const dialog=page.getByRole('dialog')
+  await dialog.getByLabel('Description').fill('Synthetic shop')
+  await dialog.getByLabel('Date').fill('2026-10-01')
+  await dialog.getByLabel('Signed amount').fill('-2500')
+  await dialog.getByText('Record cash').click({timeout:5000})
+  await page.getByRole('button',{name:'Synthetic shop'}).click({timeout:5000})
+  await dialog.getByText('Split expense').click({timeout:5000})
+  await dialog.getByText('Add allocation').click({timeout:5000})
+  for(const [i,n] of ['1500','600','399'].entries()){
+    await dialog.getByLabel('Category '+(i+1)).fill('Group '+i)
+    await dialog.getByLabel('Allocation '+(i+1),{exact:false}).first().fill(n)
+  }
+  await dialog.getByText('Save changes').click({timeout:5000})
+  await expect(dialog.getByRole('alert')).toContainText('Allocations must total')
+  await dialog.getByLabel('Allocation 3 ₹').fill('400')
+  await dialog.getByText('Save changes').click({timeout:5000})
+  await expect(dialog).toHaveCount(0)
+  await page.getByLabel('Category').selectOption('Group 1')
+  await expect(page.getByText(/Expense allocations ₹600.00/)).toBeVisible()
+  await page.getByText('Clear filters').click({timeout:5000})
+  page.once('dialog',d=>d.accept())
+  await page.getByText('Undo edit').click({timeout:5000})
+  await expect(page.getByRole('table')).not.toContainText('Group 1')
+  expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(width)
+})
