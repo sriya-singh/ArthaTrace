@@ -275,3 +275,7 @@ Opt in with INFLATION_AUTO_MERGE=true. Only the numerical snapshot can merge. Co
 ## F13 official inflation snapshots
 
 Use a scheduled review PR to separate public data collection from private offline use. Show up to twelve months shared by MoSPI, ONS, Eurostat and Statistics Canada. BLS CPI-U lacks some calendar comparisons. Keep those observations unavailable and never substitute zero or an adjacent month. US and Canadian annual rates use the index divided by its value twelve months earlier, minus one, rounded to tenths of a percent. The other three providers supply annual rates directly. The MoSPI 2024 food and beverages division differs from archived CFPI. Keep their chart series separate. Never generate commentary or review dates from a feed.
+
+## F14 production origin
+
+Allow the encrypted vault on the stable HTTPS origin https://arthatrace.pages.dev alongside local development. Keep branch previews excluded and require secure context, Web Crypto, IndexedDB and BroadcastChannel. The origin change does not migrate existing browser storage. Keep synthetic-only guidance pending independent review.

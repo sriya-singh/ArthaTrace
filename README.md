@@ -82,7 +82,7 @@ F7 is next. Hosted CI, security review and deployment remain pending.
 
 See the [SRS](ArthaTrace-SRS.md), [decisions](docs/decisions.md) and [evidence pack](docs/evidence.md).
 
-## Encrypted vault · local testing only
+## Encrypted vault · synthetic testing only
 
 Use synthetic data until independent review. Run npm run build and npm run preview on localhost for the production preview with CSP. Keep the same browser profile, hostname and port when returning. The temporary Private Session remains available. There is no login, signup, remote storage or password reset.
 
@@ -93,7 +93,7 @@ Use synthetic data until independent review. Run npm run build and npm run previ
 5. Choose **Restore backup** from the picker. Supply the file, its backup passphrase and a new vault passphrase. This creates an independent vault without overwriting any existing vault. Keep backups current because browser data can be cleared or evicted.
 6. To remove a vault, lock it, choose **Delete vault**, check the identifier and confirm. Deletion includes its layouts and wrapped key. It leaves downloaded backups, original PDFs, other vaults and separate device formats intact.
 
-The vault is a localhost preview pending security review. A compromised browser, extension, device or deployed script can read unlocked data. JavaScript cannot guarantee memory or disk erasure. The database exposes opaque IDs, revisions, record sizes and cryptographic parameters. A copied database permits offline guessing, so choose a strong passphrase. Neither passphrase can be recovered. Losing both the vault and usable backups loses your data.
+The vault is available on https://arthatrace.pages.dev and localhost for synthetic testing pending independent security review. Preview subdomains are excluded. A compromised browser, extension, device or deployed script can read unlocked data. JavaScript cannot guarantee memory or disk erasure. The database exposes opaque IDs, revisions, record sizes and cryptographic parameters. A copied database permits offline guessing, so choose a strong passphrase. Neither passphrase can be recovered. Losing both the vault and usable backups loses your data.
 
 See the [encryption architecture and diagrams](docs/encryption-architecture.md) for key storage, unlocking, deletion and backup recovery.
 

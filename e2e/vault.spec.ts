@@ -6,6 +6,21 @@ import { sample } from './sample'
 const secret = 'synthetic vault sample'
 const other = 'independent example backup'
 const button = (page:Page,name:string)=>page.getByRole('button',{name,exact:true})
+test('F14 enables the production origin and excludes branch previews',async({page,baseURL})=>{
+  // Serve only local build assets under simulated origins, without contacting Cloudflare.
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url())
+    const response=await route.fetch({url:baseURL+url.pathname+url.search})
+    await route.fulfill({response})
+  })
+  await page.goto('https://branch.arthatrace.pages.dev/#/vault')
+  await expect(page.getByText('Vault unavailable')).toBeVisible()
+  await page.goto('https://arthatrace.pages.dev/#/vault')
+  await create(page)
+  await page.reload()
+  await unlock(page)
+  await expect(page.getByText('Vault unlocked')).toBeVisible()
+})
 async function create(page:Page,restore=false) {
   await page.getByLabel('New vault passphrase').fill(secret)
   await page.getByLabel('Confirm passphrase').fill(secret)

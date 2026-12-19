@@ -7,9 +7,10 @@ import { backupLimit, restoreBackup } from '@/adapters/storage/protection'
 import { createSession } from './session'
 import { PrivateSession } from './PrivateSession'
 
-const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname)
 function supported() {
-  try { return localPreview && window.isSecureContext && !!crypto.subtle && !!window.indexedDB && !!window.BroadcastChannel }
+  const allowed = location.origin === 'https://arthatrace.pages.dev' ||
+    ['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+  try { return allowed && window.isSecureContext && !!crypto.subtle && !!window.indexedDB && !!window.BroadcastChannel }
   catch { return false }
 }
 type Active = {vault:Vault,store:ReturnType<typeof createSession>}
@@ -18,7 +19,7 @@ type Action = 'Create vault'|'Unlock vault'|'Restore backup'|'Delete vault'
 export function VaultPage() {
   const [active,setActive] = useState<Active>()
   if (!supported()) return <Start><section><h1>Vault unavailable</h1>
-    <p>This preview requires localhost, browser encryption, local storage and tab coordination.</p>
+    <p>Open https://arthatrace.pages.dev or localhost in a browser with Web Crypto, IndexedDB and BroadcastChannel enabled.</p>
     <Link className="action" to="/private">Start temporary session</Link></section></Start>
   return active ? <PrivateSession active={active} onLocked={()=>setActive(undefined)}/> : <Start><Gate enter={setActive}/></Start>
 }
@@ -91,7 +92,7 @@ function Gate({enter}:{enter:(active:Active)=>void}) {
 
   return <>
     <section>
-      <small>Local preview · Synthetic data only</small>
+      <small>Stored in this browser · Synthetic data only</small>
       <h1>Encrypted vault</h1>
       <p>Saved in this browser profile. Clearing site data or losing the passphrase can mean losing access. Keep an encrypted backup.</p>
       <p>No signup or password reset. Security review pending.</p>

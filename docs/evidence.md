@@ -307,6 +307,10 @@ Checked August 2026 annual rates for [US CPI-U](https://www.bls.gov/news.release
 
 Lint, typecheck, build, 105 unit tests and 60 Chromium tests passed. Tested offline navigation in both directions at 360px and 1280px, eight source links, chart values, benchmark switching, the INR 2,000 to 2,119 food example and the personal estimate through F12. During testing, returning to Overview failed until scroll handling was corrected. Source checks now distinguish publishers with the same publication date. Used synthetic transactions only. Other browsers and physical devices remain untested. Vite still warns about bundle size.
 
+## F14 Pages vault availability
+
+Verified the live HTTPS response included the expected CSP before rollout. Lint, typecheck, 109 unit tests, production build and 61 Chromium tests passed on local preview port 4284. Served local assets under simulated HTTPS origins to verify a branch preview was rejected and a synthetic production vault could be created, reloaded and unlocked. The existing bundle size warning remains. This does not constitute an independent security review.
+
 ## Cloudflare Pages readiness
 
 Production build passed with the existing bundle size warning. Verified dist/_headers matches public/_headers byte for byte. No Git remote or connected Pages project was available. Hosted header enforcement, browser behavior and automatic deployment after a bot merge remain unverified.
