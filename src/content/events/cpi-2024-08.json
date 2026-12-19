@@ -1,0 +1,19 @@
+{
+  "id": "in-cpi-2024-08",
+  "topic": "consumer-inflation",
+  "geography": "India",
+  "direction": "up",
+  "unit": "YoY percent in basis points",
+  "period": "2024-08",
+  "base": 2012,
+  "current": 365,
+  "prior": 360,
+  "published": "2024-09-12",
+  "excerpt": "Year-on-year inflation rate (3.65%) based on All India Consumer Price Index (CPI)",
+  "source": "https://mospi.gov.in/sites/default/files/press_release/CPI_PR_12sep24.pdf",
+  "location": "Pages 1–2 · Key highlights and CPI (General), Combined",
+  "effective": null,
+  "reviewed": "2026-12-19",
+  "difference": "Index reference base 2012 = 100",
+  "limitation": "The national average combines rural and urban prices. Household spending patterns vary."
+}

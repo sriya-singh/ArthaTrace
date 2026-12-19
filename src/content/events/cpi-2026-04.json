@@ -1,0 +1,21 @@
+{
+  "id": "in-cpi-2026-04",
+  "topic": "consumer-inflation",
+  "geography": "India",
+  "direction": "up",
+  "unit": "YoY percent in basis points",
+  "period": "2026-04",
+  "base": 2024,
+  "current": 348,
+  "prior": 340,
+  "published": "2026-05-12",
+  "excerpt": "Retail inflation based on Consumer Price Index in April, 2026 is 3.48%",
+  "source": "https://www.mospi.gov.in/uploads/PressRelease/CPI%20Press%20Release%20of%20April%202026.pdf",
+  "location": "Page 1 · National Level Indices, CPI and CFPI, Combined",
+  "effective": null,
+  "reviewed": "2026-12-19",
+  "difference": "Index reference base 2024 = 100",
+  "limitation": "The national average combines rural and urban prices. Household spending patterns vary.",
+  "food": 420,
+  "previousFood": 387
+}

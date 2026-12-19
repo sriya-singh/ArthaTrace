@@ -1,0 +1,21 @@
+{
+  "id": "in-cpi-2026-08",
+  "topic": "consumer-inflation",
+  "geography": "India",
+  "direction": "up",
+  "unit": "YoY percent in basis points",
+  "period": "2026-08",
+  "base": 2024,
+  "current": 482,
+  "prior": 445,
+  "published": "2026-09-14",
+  "excerpt": "Retail inflation based on Consumer Price Index in August, 2026 is 4.82%",
+  "source": "https://www.mospi.gov.in/uploads/documents/productChartTable/1789491079168-Press%20Release%20of%20CPI%20for%20August%202026.pdf",
+  "location": "Page 1 - National Level Indices, CPI and CFPI, Combined",
+  "effective": null,
+  "reviewed": "2026-12-19",
+  "difference": "Index reference base 2024 = 100",
+  "limitation": "The national average combines rural and urban prices. Household spending patterns vary.",
+  "food": 595,
+  "previousFood": 552
+}
