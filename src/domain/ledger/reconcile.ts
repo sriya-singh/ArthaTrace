@@ -111,7 +111,7 @@ export function overlaps(incoming:Movement[], existing:(Movement & {id:string})[
 
 // Gaps between statement periods are not evidence of a bad transaction.
 // Compare running balances only within connected coverage intervals.
-export function checkLedger(rows:Movement[], periods:{start:string;end:string}[]) {
+export function checkLedger(rows:Pick<Movement,'amountPaise'|'balancePaise'|'postedOn'>[], periods:{start:string;end:string}[]) {
   const intervals:{start:string;end:string}[] = []
   for (const p of [...periods].sort((a,b)=>a.start.localeCompare(b.start))) {
     const last = intervals.at(-1)

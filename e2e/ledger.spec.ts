@@ -1,17 +1,6 @@
+import {transactions} from './workspace'
 import { expect, test } from '@playwright/test'
-import { PDFDocument, StandardFonts } from 'pdf-lib'
-
-async function sample(balances:string[],start = 1) {
-  const pdf = await PDFDocument.create()
-  const page = pdf.addPage([600,500])
-  const font = await pdf.embedFont(StandardFonts.Courier)
-  const draw = (cells:string[],y:number) => cells.forEach((text,i)=>{
-    if (text) page.drawText(text,{x:[20,160,320,460][i],y,size:10,font})
-  })
-  draw(['Date','Description','Amount','Balance'],420)
-  balances.forEach((balance,i)=>draw(['2026-10-0'+(i+start),'Cafe','-500.00',balance],380-i*25))
-  return {name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from(await pdf.save())}
-}
+import { sample } from './sample'
 
 test('filtered demo commits full original, blocks replay and undoes the batch',async ({page})=>{
   await page.goto('/#/demo')
@@ -41,7 +30,7 @@ test('private mismatches block approval and missing balances need consent',async
   await page.getByRole('button',{name:/Review import/}).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('New account nickname').fill('Example')
-  await dialog.getByText('Add account').click()
+  await dialog.getByRole('button',{name:'Add account'}).click()
   await page.getByLabel('Opening balance ₹').fill('49400')
   await expect(page.getByText(/Difference −₹810.00/).first()).toBeVisible()
   const approve = page.getByText('Approve and commit')
@@ -54,6 +43,7 @@ test('private mismatches block approval and missing balances need consent',async
   await page.getByLabel(/I understand/).check()
   await approve.click()
   await expect(page.getByText(/1 transaction ·/)).toBeVisible()
+  await transactions(page)
   await expect(page.getByRole('table',{name:'Session transactions'})).toContainText('Cafe')
   expect(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await indexedDB.databases()).length])).toEqual([0,0,0])
   await page.reload()
@@ -68,21 +58,42 @@ test('partial overlap requires a decision before committing new rows',async({pag
   const input = page.getByLabel('Choose PDF')
   const approve = page.getByText('Approve and commit')
   await expect(input).toBeEnabled()
-  await input.setInputFiles(await sample(['48900','48400']))
+  const balances=Array.from({length:8},(_,i)=>String(48900-i*500))
+  await input.setInputFiles(await sample(balances))
   await page.getByRole('button',{name:/Review import/}).click()
   await page.getByLabel('Opening balance ₹').fill('49400')
-  await page.getByLabel('Closing balance ₹').fill('48400')
+  await page.getByLabel('Closing balance ₹').fill('45400')
   await approve.click()
-  await expect(page.getByText(/2 transactions/)).toBeVisible()
+  await expect(page.getByText(/8 transactions/)).toBeVisible()
   await expect(input).toBeEnabled()
-  await input.setInputFiles(await sample(['48400','47900'],2))
+  await input.setInputFiles(await sample([...balances,'44900']))
   await page.getByRole('button',{name:/Review import/}).click()
-  await page.getByLabel('Opening balance ₹').fill('48900')
-  await page.getByLabel('Closing balance ₹').fill('47900')
+  await page.getByLabel('Opening balance ₹').fill('49400')
+  await page.getByLabel('Closing balance ₹').fill('44900')
   await expect(approve).toBeDisabled()
-  await page.getByLabel(/Decision for/).selectOption('skip')
+  const decisions=page.getByLabel(/Decision for/)
+  await expect(decisions).toHaveCount(8)
+  for(const width of [360,1280]) {
+    await page.setViewportSize({width,height:600})
+    await decisions.last().scrollIntoViewIfNeeded()
+    await expect(approve).toBeInViewport({ratio:1})
+    expect(await page.locator('.approval-body').evaluate(body=>{
+      const footer=body.nextElementSibling!.getBoundingClientRect()
+      const last=body.querySelector('.overlap-list > div:last-child select')!.getBoundingClientRect()
+      return body.scrollHeight>body.clientHeight && body.getBoundingClientRect().bottom<=footer.top+1 &&
+        last.bottom<=footer.top+1 && last.top>=body.getBoundingClientRect().top-1
+    })).toBe(true)
+  }
+  await page.getByText('Keep all as separate').click()
+  await expect(decisions.first()).toHaveValue('keep')
+  await page.getByText('Reset decisions').click()
+  await expect(approve).toBeDisabled()
+  await decisions.first().selectOption('skip')
+  await expect(approve).toBeDisabled()
+  await page.getByText('Exclude all duplicates').click()
+  await expect(decisions.last()).toHaveValue('skip')
   await approve.click()
-  await expect(page.getByText(/3 transactions/)).toBeVisible()
+  await expect(page.getByText(/9 transactions/)).toBeVisible()
 })
 
 for (const width of [360,1280]) {
@@ -94,12 +105,22 @@ for (const width of [360,1280]) {
     await input.setInputFiles(await sample(['48900','48400']))
     const open = page.getByRole('button',{name:/Review import/})
     await expect(open).toBeInViewport()
+    const finder=page.getByLabel('Find section')
+    await finder.fill('column')
+    await finder.press('Enter')
+    await expect(page.locator('#column-editor')).toBeInViewport()
+    await expect(page.getByLabel('Saved format')).toBeInViewport()
+    expect(await page.getByLabel('Merge wrapped descriptions').evaluate(el=>{
+      const label=el.parentElement!
+      const box=el.getBoundingClientRect(), bounds=label.getBoundingClientRect()
+      return Math.abs(box.y+box.height/2-bounds.y-bounds.height/2)<2 && parseFloat(getComputedStyle(label).gap)>=8
+    })).toBe(true)
     await open.click()
     const dialog = page.getByRole('dialog')
     const approve = dialog.getByRole('button',{name:'Approve and commit'})
     await expect(approve).toBeInViewport({ratio:1})
     await dialog.getByLabel('New account nickname').fill('Synthetic')
-    await dialog.getByText('Add account').click()
+    await dialog.getByRole('button',{name:'Add account'}).click()
     await dialog.getByLabel('Opening balance ₹').fill('49400')
     await dialog.getByLabel('Closing balance ₹').fill('48400')
     await expect(dialog.getByText('Statement · Verified')).toBeVisible()
@@ -109,6 +130,67 @@ for (const width of [360,1280]) {
     await open.click()
     await expect(dialog.getByLabel('Opening balance ₹')).toHaveValue('49400')
     await approve.click()
+    await transactions(page)
     await expect(page.getByRole('table',{name:'Session transactions'})).toContainText('Cafe')
   })
 }
+
+test('partial private import requires consent and still checks balances',async ({page})=>{
+  await page.goto('/#/private')
+  const picker = page.getByLabel('Choose PDF')
+  await expect(picker).toBeEnabled()
+  await picker.setInputFiles(await sample(['48900.00','bad','48400.00']))
+  await page.getByRole('button',{name:/Review import/}).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('New account nickname').fill('Example')
+  await dialog.getByRole('button',{name:'Add account'}).click()
+  await dialog.getByLabel('Opening balance ₹').fill('49400')
+  const closing = dialog.getByLabel('Closing balance ₹')
+  await closing.fill('48400')
+  const approve = dialog.getByText('Approve and commit')
+  await expect(approve).toBeDisabled()
+  await dialog.getByLabel(/Ignore excluded lines/).check()
+  await expect(approve).toBeEnabled()
+  await closing.fill('48000')
+  await expect(approve).toBeDisabled()
+  await closing.fill('48400')
+  await approve.click()
+  await expect(page.getByText(/2 added · Statement Partial · Partial coverage/)).toBeVisible()
+  await expect(page.getByText(/1 skipped during extraction/)).toBeVisible()
+  await page.reload()
+  await expect(picker).toBeEnabled()
+  await expect(page.getByText(/2 added/)).toHaveCount(0)
+})
+
+test('account destinations and responsive filter alignment',async ({page})=>{
+  await page.goto('/#/private')
+  await page.getByLabel('Account nickname').fill('Everyday')
+  await page.getByRole('button',{name:'Add account'}).click()
+  const picker = page.getByLabel('Choose PDF')
+  await expect(picker).toBeEnabled()
+  await picker.setInputFiles(await sample(['48900','48400']))
+  const filters = page.getByRole('search')
+  await expect(filters).toBeVisible()
+  for (const width of [360,768,1280]) {
+    await page.setViewportSize({width,height:720})
+    expect(await filters.evaluate(el=>{
+      const boxes = [...el.querySelectorAll('input,select,button')].map(n=>n.getBoundingClientRect())
+      return {heights:[...new Set(boxes.map(b=>b.height))],columns:new Set(boxes.map(b=>b.x)).size,
+        fits:document.documentElement.scrollWidth<=window.innerWidth}
+    })).toEqual({heights:[44],columns:width===360?1:width===768?2:4,fits:true})
+  }
+  await page.getByRole('button',{name:/Review import/}).click()
+  const dialog = page.getByRole('dialog')
+  const select = dialog.getByLabel('Import into')
+  await expect(select.locator('option:checked')).toHaveText('Everyday')
+  await select.selectOption('new')
+  await dialog.getByLabel('New account nickname').fill('Savings')
+  await dialog.getByRole('button',{name:'Add account'}).click()
+  await expect(select.locator('option:checked')).toHaveText('Savings')
+  await dialog.getByLabel('Opening balance ₹').fill('49400')
+  await dialog.getByLabel('Closing balance ₹').fill('48400')
+  await expect(dialog.getByRole('status')).toContainText('Savings')
+  await dialog.getByText('Approve and commit').click()
+  await transactions(page)
+  await expect(page.getByRole('table',{name:'Session transactions'})).toContainText('Savings')
+})

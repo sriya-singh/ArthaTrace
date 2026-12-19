@@ -44,8 +44,8 @@ export async function transactions(rows:Movement[], accountId:string,batchId:str
       return {
         ...row, accountId,batchId,id:crypto.randomUUID(),currency:'INR' as const,
         fingerprint:await hash(identity(row)), reference:ref, referenceHash:ref ? await hash(ref) : undefined,
-        kind:'unresolved' as const, classification:{via:'unknown' as const,confirmed:false},
-        reviewReasons:['Confirm transaction type'],
+        classification:{via:'unknown' as const,confirmed:false},
+        reviewReasons:[],
       }
     }))
     result.push(...group)
