@@ -1,0 +1,93 @@
+name: Refresh inflation
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'
+
+concurrency: refresh-inflation
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    if: github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - id: refresh
+        run: npm run inflation:update
+      - name: Check for new observations or revisions
+        id: data
+        run: |
+          git add -- src/content/inflation.json
+          if ! git diff --cached --quiet; then
+            test "$(git diff --cached --name-only)" = src/content/inflation.json
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "blob=$(git rev-parse :src/content/inflation.json)" >> "$GITHUB_OUTPUT"
+            git diff --cached >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Verify candidate
+        if: steps.data.outputs.changed == 'true'
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: Publish verified candidate
+        if: steps.data.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTO: ${{ vars.INFLATION_AUTO_MERGE == 'true' && steps.refresh.outputs.routine == 'true' }}
+          ROUTINE: ${{ steps.refresh.outputs.routine }}
+          BLOB: ${{ steps.data.outputs.blob }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          pending=$(gh api --paginate "$repo/pulls?state=open&per_page=100" --jq '.[] | select(.head.ref | startswith("codex/inflation-")) | .html_url')
+          if [[ -n "$pending" ]]; then
+            echo "Pending review: $pending" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="codex/inflation-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git commit -m "Refresh official inflation observations" -- src/content/inflation.json
+          sha=$(git rev-parse HEAD)
+          test "$(git rev-parse HEAD^)" = "$GITHUB_SHA"
+          test "$(git diff --name-only "$GITHUB_SHA" HEAD)" = src/content/inflation.json
+          test "$(git rev-parse HEAD:src/content/inflation.json)" = "$BLOB"
+          git push origin "$branch"
+          flags=()
+          if [[ "$AUTO" != true ]]; then flags+=(--draft); fi
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          url=$(gh pr create "${flags[@]}" --base "$GITHUB_REF_NAME" --head "$branch" \
+            --title "Refresh official inflation rates" \
+            --body "Annual rates in basis points. [Validation report and tests]($run). Automatic merge eligible: $AUTO.")
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$ROUTINE" != true ]]; then
+            echo "::error::Unusual inflation change. Review the draft at $url"
+            exit 1
+          fi
+          if [[ "$AUTO" != true ]]; then
+            echo "::warning::Human review required for $url"
+            exit 0
+          fi
+          pr="$repo/pulls/${url##*/}"
+          gh api "$pr" | jq -e --arg sha "$sha" '
+            .head.sha == $sha and .base.sha == env.GITHUB_SHA and
+            .base.ref == env.GITHUB_REF_NAME and .changed_files == 1 and
+            .draft == false and .state == "open"' > /dev/null
+          gh api --method PUT "$pr/merge" -f sha="$sha" -f merge_method=squash | jq -e '.merged == true'
+          echo "Merged verified snapshot." >> "$GITHUB_STEP_SUMMARY"
+      - name: Report failed update
+        if: failure()
+        run: echo "::error::Inflation refresh failed. Inspect the failed step and any open update PR before retrying."
