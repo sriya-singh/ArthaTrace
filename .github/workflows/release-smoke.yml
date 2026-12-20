@@ -1,0 +1,51 @@
+name: Release smoke
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/app/**'
+      - 'src/features/import/Preview.tsx'
+      - 'src/adapters/storage/**'
+      - 'e2e/privacy.spec.ts'
+      - '.github/workflows/release-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  firefox:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps firefox
+      - run: npx playwright test --browser=firefox e2e/demo.spec.ts e2e/privacy.spec.ts
+  deployed:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox
+      - name: Check live HTTPS policy
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error -D "$RUNNER_TEMP/headers" -o /dev/null https://arthatrace.pages.dev/
+          for directive in "default-src 'self'" "worker-src 'self'" "connect-src 'self'" "frame-ancestors 'none'"; do
+            grep -i '^content-security-policy:' "$RUNNER_TEMP/headers" | grep -F "$directive"
+          done
+      - run: npx playwright test --config=playwright.release.config.ts
+      - name: Record deployed checks
+        run: echo "Synthetic checks passed on https://arthatrace.pages.dev/ using tests at $GITHUB_SHA. Confirm the production SHA in Cloudflare before tagging." >> "$GITHUB_STEP_SUMMARY"

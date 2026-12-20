@@ -325,6 +325,16 @@ Fetched all five live public endpoints without keys. The first snapshot spans Ja
 
 Lint, typecheck, 108 unit tests, production build and 60 Chromium tests passed. Browser checks used an alternate preview port 4281 and synthetic statements. F13 opened offline at 360 and 1280 pixels, checked the latest headline, switched to the release archive and applied the current food benchmark locally. Vite still reports a large bundle warning.
 
+## F14 and F15 · Workspace settings and release checks
+
+Scope requested after the inflation deployment was F14 and F15 only. F9 remains deferred. Built Privacy & storage with session-scoped idle controls, saved layout removal, temporary clearing and encrypted backup access. Kept deletion and recovery behind the vault lock. Added strict offline request checks and a Pages smoke workflow. See [release instructions](release.md).
+
+On Windows with Node 24, lint, typecheck, 113 unit tests, production build and 64 Chromium 160.0.8195.19 tests passed. Vite still reports large chunks. The initial vault settings test selected a PDF before the worker was ready. Waiting for the enabled picker fixed the test. Chromium covered a 360 px offline import, cancellation and clearing, two-minute timeout, encrypted layout deletion and backup controls.
+
+Playwright Firefox 162.0 passed both demo widths and the vault settings case. The private import completed but failed the zero-network assertion with six offline XHR attempts to ff.kis.v2.scr.kaspersky-labs.com. No corresponding reference was found in source or package manifests. A simple loopback HTML control did not reproduce the activity. Attribution and transmission remain unverified. No exception was added. Repeat on the clean Linux PR runner before release. The new idle case was added after the Firefox run.
+
+Release smoke workflow YAML parsed and Playwright discovered ten deployed checks. Hosted checks, post-merge deployment verification, independent security review, physical mobile testing, recording and release tagging are outstanding.
+
 ## Manual automation test mode
 
 Ran the updater against all five live feeds using a temporary copy of the published snapshot. It emitted routine=true and only verifiedAt changed. YAML parsing, Bash syntax, lint, typecheck, 113 unit tests, production build and 61 Chromium tests passed. The existing bundle size warning remains. Tests cover repeat verification, stale feeds and revised observations. Actual App authentication, protected merge and deployment require a manual run after setup merges into main.

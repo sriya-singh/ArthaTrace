@@ -730,3 +730,13 @@ body:has(.page-host:not([hidden])) .app-frame main { visibility:hidden; pointer-
   .econ-panel > svg { font-size:15px; }
   .econ-page .econ-bar { grid-template-columns:98px 1fr 48px; font-size:12px; }
 }
+
+.privacy-panel { overflow:auto; padding:clamp(12px,3vw,36px); }
+.privacy-panel .flow-title { flex-wrap:wrap; gap:10px; }
+.privacy-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:18px; margin-top:20px; }
+.privacy-grid section { min-width:0; border:1px solid var(--line); background:var(--surface); border-radius:16px; padding:20px; overflow-wrap:anywhere; }
+.privacy-grid p { color:var(--muted); line-height:1.55; margin:12px 0; font-size:15px; }
+.privacy-grid h3 { margin:6px 0 12px; }
+.privacy-grid label { display:grid; gap:8px; }
+.privacy-grid select,.privacy-grid input { min-width:0; width:100%; }
+.privacy-row { display:flex; gap:12px; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding:10px 0; }
