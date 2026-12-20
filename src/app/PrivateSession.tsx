@@ -8,14 +8,15 @@ import { Link } from 'react-router-dom'
 import { LockKeyhole, Plus, Trash2 } from 'lucide-react'
 import { createSession } from './session'
 
-const timeout = 10 * 60 * 1000
-
 export function PrivateSession({active,onLocked}:{active?:{vault:Vault,store:ReturnType<typeof createSession>},onLocked?:()=>void}) {
   const [store] = useState(() => active?.store ?? createSession('private'))
   const { accounts, revision, mode, lock, add, reset, error } = useStore(store)
   const [alias, setAlias] = useState('')
+  const [minutes,setMinutes]=useState(10)
+  useLayoutEffect(()=>()=>lock(),[lock])
 
   useLayoutEffect(() => {
+    const timeout=minutes*60000
     let deadline = Date.now() + timeout
     let timer: number
     function end() {
@@ -41,9 +42,8 @@ export function PrivateSession({active,onLocked}:{active?:{vault:Vault,store:Ret
       events.forEach(event => window.removeEventListener(event, activity, true))
       document.removeEventListener('visibilitychange', check)
       window.removeEventListener('pagehide', end)
-      lock()
     }
-  }, [lock])
+  }, [lock,minutes])
 
   useLayoutEffect(()=>{
     if (mode==='locked') onLocked?.()
@@ -60,13 +60,13 @@ export function PrivateSession({active,onLocked}:{active?:{vault:Vault,store:Ret
       {active ? <>
       <small>Vault · {active.vault.id.slice(0,8)} · Synthetic data only</small>
       <h1>Vault unlocked</h1>
-      <p>Accounts and approved imports save automatically. Locks on refresh, leaving or 10 minutes idle.</p>
+      <p>Accounts and approved imports save automatically. Locks on refresh, leaving or {minutes} minutes idle.</p>
       <button className="session-lock" onClick={lock}><LockKeyhole size={18}/> Lock vault</button>
       <Backup vault={active.vault}/>
       </> : <>
       <small>This tab only</small>
       <h1>Private workspace</h1>
-      <p>Refresh, leave, lock or stay idle for 10 minutes to clear this session. Remembered formats remain.</p>
+      <p>Refresh, leave, lock or stay idle for {minutes} minutes to clear this session. Remembered formats remain.</p>
       <button className="session-lock" onClick={() => { setAlias(''); lock() }}><LockKeyhole size={18}/> Lock and end session</button></>}
     </section>
     <aside className="accounts">
@@ -94,6 +94,6 @@ export function PrivateSession({active,onLocked}:{active?:{vault:Vault,store:Ret
         }
       }}><Trash2 size={17}/> Clear session</button>}
     </aside>
-    <Preview store={store} revision={revision}/>
+    <Preview store={store} revision={revision} privacy={{vault:active?.vault,minutes,setMinutes,clearAlias:()=>setAlias('')}}/>
   </Workspace>
 }

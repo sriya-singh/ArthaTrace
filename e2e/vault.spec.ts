@@ -53,6 +53,9 @@ test('offline vault, private mappings, backup, fresh profile recovery and deleti
   await create(page)
   const picker = page.getByLabel('Choose PDF')
   await expect(picker).toBeEnabled()
+  const network:string[]=[]
+  context.on('request',request=>{if(/^https?:/.test(request.url())) network.push(request.resourceType())})
+  page.on('websocket',()=>network.push('websocket'))
   await context.setOffline(true)
   await picker.setInputFiles(await sample(['48900','48400']))
   await page.getByLabel('Save in vault').check()
@@ -92,6 +95,7 @@ test('offline vault, private mappings, backup, fresh profile recovery and deleti
   await button(page,'Download backup').click()
   const bytes = await readFile(await (await downloading).path())
   expect(bytes.toString()).not.toContain('Example Cedar')
+  expect(network).toEqual([])
   await context.setOffline(false)
   await page.reload()
   await unlock(page,other)

@@ -6,7 +6,7 @@ import {Newspaper,ArrowLeftRight,ChartNoAxesColumn,FileUp,House,Inbox,LockKeyhol
 import {reviewable} from '@/domain/review'
 import type {Store} from '@/features/import/Ledger'
 
-export const screens=['/transactions','/merchants','/dashboard','/review','/recurring','/scenarios','/spending']
+export const screens=['/transactions','/merchants','/dashboard','/review','/recurring','/scenarios','/spending','/settings']
 
 function Brand(){
   return <Link className="brand" to="/" aria-label="ArthaTrace home">
@@ -41,7 +41,7 @@ export function Workspace({store,children}:{store:Store;children:ReactNode}){
   const demo=mode==='demo'
   const workspace=encrypted?'/vault':demo?'/demo':'/private'
   const transactions=pathname==='/transactions'
-  const current=pathname==='/spending'?'/transactions':screens.includes(pathname) && (rows.length||pathname==='/merchants'||transactions)?pathname:workspace
+  const current=pathname==='/spending'?'/transactions':screens.includes(pathname) && (rows.length||pathname==='/merchants'||pathname==='/settings'||transactions)?pathname:workspace
   const count=rows.filter(r=>reviewable(r)&&!r.reviewSkipped).length
   const rail=useRef<HTMLElement>(null)
   useLayoutEffect(()=>{
@@ -71,6 +71,7 @@ export function Workspace({store,children}:{store:Store;children:ReactNode}){
         {item('/dashboard','Cash flow',ChartNoAxesColumn,true)}
         {item('/recurring','Recurring payments',Repeat2,true)}
         {item('/scenarios','What-if simulator',SlidersHorizontal,true)}
+        {!demo && item('/settings','Privacy & storage',ShieldCheck)}
       </div>
       <div className="rail-status">
         {demo?<><FlaskConical/>Demo mode</>:encrypted?
