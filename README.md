@@ -1,6 +1,6 @@
 # ArthaTrace
 
-Why did my surplus fall? ArthaTrace aims to trace spending changes back to statement rows, entirely in the browser. This first build offers a fictional six-month account in two PDF layouts.
+Why did my surplus fall? ArthaTrace traces spending changes back to statement rows in your browser. [Try the six-month synthetic demo](https://arthatrace.pages.dev/#/demo) or see the [release checklist and evidence](docs/release.md).
 
 ## Workspace navigation
 
@@ -30,7 +30,13 @@ npx playwright install chromium
 npm run e2e
 ```
 
-Dev and build generate both synthetic PDFs from source. Tests read generated text with PDF.js and check independent expectations. Playwright starts a production preview on port 4173. For manual inspection use `npm run preview`. For future HTTPS hosting, publish only dist on a stable origin.
+Dev and build generate both synthetic PDFs from source. Tests read generated text with PDF.js and check independent expectations. Playwright starts a production preview on port 4173. For manual inspection use `npm run preview`. Cloudflare Pages publishes dist from main.
+
+## Privacy & storage
+
+In a private session or unlocked vault, select **Privacy & storage** in the sidebar. Shorten the idle timer to two or five minutes for this workspace. The default is ten minutes each time you start or unlock. Finish or discard an active PDF preview before removing saved layouts.
+
+Clearing a temporary workspace retains layouts explicitly remembered on the device. In a vault, export a backup before choosing **Lock and manage vaults**. Restore creates a separate vault. Verify its contents before deleting an older copy. The original PDF and downloaded backups remain on disk. Use synthetic data pending independent review.
 
 ## Private Session
 
@@ -74,11 +80,11 @@ In Explore Demo choose Preview sample PDF. In Private Session choose a local PDF
 - Approve and commit adds the selected batch atomically. Preview filters do not restrict the import. The ledger lists normalized transactions, source page and line, and batch status. Undo last import removes the newest batch. Reopen a PDF to see source text again.
 - The demo and Private Session ledgers are temporary. Reloading, locking, leaving the workspace or resetting drops the ledger and file hashes. Remembered mapping preferences are separate. Never add real statements to this repository.
 
-## Scope and next step
+## Supported inputs and limitations
 
 The reader accepts one password-free selectable-text INR PDF up to 10 MiB, 100 pages and 25,000 rows. Tested layouts are the synthetic split debit/credit and signed amount tables. Select the first line of a wrapped header. For Init. with Br underneath, the reader detects the second line automatically. Later pages without headings reuse the column boundaries from page one. Leading fragments and incomplete payments appear in review. Check the first payment on each page because a headerless page cannot confirm the column order. Scans, unusual footers, custom encodings and ambiguous continuations may fail. No real bank format is certified. The reader assumes INR. Summary detection recognizes basic English Opening, Closing, Total credits and Total debits lines. Check the suggested values against the source. Unrecognized summary formats may require manual entry or block import.
 
-F7 is next. Hosted CI, security review and deployment remain pending.
+GitHub Actions runs the checks and Cloudflare Pages hosts the app. Independent security review is pending.
 
 See the [SRS](ArthaTrace-SRS.md), [decisions](docs/decisions.md) and [evidence pack](docs/evidence.md).
 

@@ -284,6 +284,12 @@ Only an explicit workflow dispatch on the default branch may request a timestamp
 
 Use a scheduled review PR to separate public data collection from private offline use. Show up to twelve months shared by MoSPI, ONS, Eurostat and Statistics Canada. BLS CPI-U lacks some calendar comparisons. Keep those observations unavailable and never substitute zero or an adjacent month. US and Canadian annual rates use the index divided by its value twelve months earlier, minus one, rounded to tenths of a percent. The other three providers supply annual rates directly. The MoSPI 2024 food and beverages division differs from archived CFPI. Keep their chart series separate. Never generate commentary or review dates from a feed.
 
+## F14 workspace settings and F15 verification
+
+Private and encrypted workspaces share a Privacy & storage route. Auto-lock can be shortened for the current workspace only. Refresh and lock retain their existing behavior. Keep restoration and deletion behind the locked vault picker. Prevent deleting layouts used by a live preview. Reuse the existing backup and transactional storage paths.
+
+Reject unexpected offline HTTP and WebSocket activity even if the environment appears to inject it. Run Firefox smoke tests on a clean Linux runner for privacy changes. Check the live Pages site separately after deployment using synthetic workspaces and fresh profiles.
+
 ## F14 production origin
 
 Allow the encrypted vault on the stable HTTPS origin https://arthatrace.pages.dev alongside local development. Keep branch previews excluded and require secure context, Web Crypto, IndexedDB and BroadcastChannel. The origin change does not migrate existing browser storage. Keep synthetic-only guidance pending independent review.
